@@ -1,2 +1,0 @@
-# BananaBlogs
-blogs :p
