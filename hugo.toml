@@ -6,7 +6,7 @@ theme = 'm10c'
 [params]
     copyright-year = '2026'
     author = 'Etaash Mathamsetty'
-    description = 'He likes bananas and building stuff. Studies ECE @ UIUC'
+    description = 'Likes bananas and building stuff. Studies ECE @ UIUC'
     favicon = '/favicon.png'
 
 [markup]
