@@ -1,12 +1,13 @@
 baseURL = 'https://bananablogs.github.io/'
 locale = 'en-us'
-title = 'The Banana Blogs'
+title = 'Blogs'
 theme = 'm10c'
 
 [params]
     copyright-year = '2026'
     author = 'Etaash Mathamsetty'
     description = 'He likes bananas and building stuff. Studies ECE @ UIUC'
+    favicon = '/favicon.png'
 
 [markup]
     [markup.goldmark]
