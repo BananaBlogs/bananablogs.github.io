@@ -1,0 +1,68 @@
+// Project-specific overrides: compact centered header at the bottom of the page.
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-container {
+  order: 1;
+  width: 100%;
+  max-width: 65rem;
+  margin: 0 auto;
+  padding: 2.5rem;
+}
+
+.app-header {
+  order: 2;
+  position: static;
+  width: auto;
+  min-height: auto;
+  margin-top: auto;
+  padding: 1.5em;
+  text-align: center;
+  border-top: 1px solid rgba($light-color, .15);
+}
+
+.app-header-profile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.app-header-profile a {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.app-header-avatar {
+  width: 4rem;
+  height: 4rem;
+  border-width: 0.25rem;
+}
+
+.app-header-title {
+  font-size: 1.5em;
+  margin: 0;
+}
+
+.app-header-social {
+  font-size: 1.6em;
+}
+
+@media (min-width: 940px) {
+  .app-header {
+    position: static;
+    top: auto;
+    left: auto;
+    width: auto;
+    min-height: auto;
+    padding: 1.5rem 1.25rem;
+  }
+
+  .app-container {
+    margin-left: auto;
+  }
+}
