@@ -1,0 +1,14 @@
+baseURL = 'https://bananablogs.github.io/'
+locale = 'en-us'
+title = 'The Banana Blogs'
+theme = 'm10c'
+
+[params]
+    copyright-year = '2026'
+    author = 'Etaash Mathamsetty'
+    description = 'He likes bananas and building stuff. Studies ECE @ UIUC'
+
+[markup]
+    [markup.goldmark]
+    [markup.goldmark.renderer]
+        unsafe = true

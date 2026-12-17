@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en-us">
+  <head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script>
+    <title>Server-Side Decorations and winewayland // The Banana Blogs</title>
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <meta charset="utf-8" />
+    <meta name="generator" content="Hugo 0.166.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="author" content="Etaash Mathamsetty" />
+    <meta name="description" content="" />
+    <link rel="stylesheet" href="/css/main.min.5b1fcc8902588589c4767187402a3c29f8b8d7a6fdef6d9f8f77045bb0d14fee.css" />
+    
+
+    
+    
+	<meta name="twitter:card" content="summary">
+	<meta name="twitter:title" content="Server-Side Decorations and winewayland">
+	<meta name="twitter:description" content="Part 0: Background Windows and Wayland are quite different. For the purposes of server side decorations I will introduce some Windows terminology in the following diagram of this example window. For the purposes of an example it is a “normal” window with WS_OVERLAPPEDWINDOW | WS_VISIBLE style, this style includes WS_CAPTION which is how we know that the window has a titlebar.
+If we assume that this window is 400x300 including its non-client area then the window rects in wine could look like the following:">
+
+    <meta property="og:url" content="http://localhost:1313/posts/blog1-copy/">
+	<meta property="og:site_name" content="The Banana Blogs">
+	<meta property="og:title" content="Server-Side Decorations and winewayland">
+	<meta property="og:description" content="Part 0: Background Windows and Wayland are quite different. For the purposes of server side decorations I will introduce some Windows terminology in the following diagram of this example window. For the purposes of an example it is a “normal” window with WS_OVERLAPPEDWINDOW | WS_VISIBLE style, this style includes WS_CAPTION which is how we know that the window has a titlebar.
+If we assume that this window is 400x300 including its non-client area then the window rects in wine could look like the following:">
+	<meta property="og:locale" content="en_us">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="posts">
+		<meta property="article:published_time" content="2026-10-09T23:37:40-04:00">
+		<meta property="article:modified_time" content="2026-10-09T23:37:40-04:00">
+
+  </head>
+  <body>
+    <header class="app-header">
+      <a href="/"><img class="app-header-avatar" src="/avatar.jpg" alt="Etaash Mathamsetty" /></a>
+      <span class="app-header-title">Etaash Mathamsetty</span>
+      <p>He likes bananas and building stuff. Studies ECE @ UIUC</p>
+    </header>
+    <main class="app-container">
+      
+  <article class="post">
+    <header class="post-header">
+      <h1 class ="post-title">Server-Side Decorations and winewayland</h1>
+      <div class="post-meta">
+        <div>
+          <svg class="icon icon-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><title>calendar</title><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+          Oct 9, 2026
+        </div>
+        <div>
+          <svg class="icon icon-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><title>clock</title><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          13 min read
+        </div>
+      </div>
+    </header>
+    <div class="post-content">
+      <h2 id="part-0-background">Part 0: Background</h2>
+<p>Windows and Wayland are quite different. For the purposes of server side decorations I will introduce some Windows terminology in the following diagram of this example window. For the purposes of an example it is a &ldquo;normal&rdquo; window with <code>WS_OVERLAPPEDWINDOW | WS_VISIBLE</code> style, this style includes <code>WS_CAPTION</code> which is how we know that the window has a titlebar.</p>
+<p><img src="/images/non-client-example.svg" alt="diagram0a"></p>
+<p>If we assume that this window is <code>400x300</code> including its non-client area then the window rects in wine could look like the following:</p>
+<p>With <strong>client side decorations (CSD)</strong>:</p>
+<p>window: <code>(0, 0)-(400,300)</code><br>
+client: <code>(3,23)-(397,297)</code><br>
+visible: <code>(0,0)-(400,300)</code></p>
+<p>As is evident from these example rects, the non-client area (which is part of the window rect) includes the titlebar and also the window border.  With <strong>server-side decorations (SSD)</strong>, the non-client area no longer exists in the driver POV (winewayland in this case).</p>
+<p>Therefore, we have:</p>
+<p>window: <code>(0, 0)-(400,300)</code><br>
+client: <code>(3,23)-(397,297)</code><br>
+visible: <code>(3,23)-(397,297)</code></p>
+<p>In general I will use the term &ldquo;window&rdquo; to refer to a window from the windows POV, and I will use the word &ldquo;surface&rdquo; to represent a <code>wl_surface</code> + associated baggage (the Wayland POV). Note that the final approach to how these features work in some future version of upstream wine may be different than how I have presented them in this blog post.</p>
+<h2 id="part-1-its-impossible">Part 1: It&rsquo;s Impossible</h2>
+<p>This is what my thinking was originally, lets go through why I thought this was the case.</p>
+<p>The <code>zxdg_toplevel_decoration_v1</code> protocol version 1 states (only version 1 existed at the time):</p>
+<blockquote>
+<p>For objects of version 1, creating an <code>xdg_toplevel_decoration</code> from an <code>xdg_toplevel</code> which has a buffer attached or committed is a client error, and any attempts by a client to attach or manipulate a buffer prior to the first <code>xdg_toplevel_decoration.configure</code> event must also be treated as errors.</p>
+</blockquote>
+<p>This is in total disagreement with how Windows works. A window can add or remove a <code>WS_CAPTION</code> style flag whenever it wants and the associated window will not be destroyed and recreated like we would have to do with Wayland.</p>
+<p>You might be asking, why not use <code>zxdg_toplevel_decoration_v1::set_mode</code> to tell the compositor that we prefer a CSD? The issue is that this is not a matter of preference for winewayland, as the compositor <strong>must</strong> not decorate windows that we know cannot be decorated (e.g a previously unshaped window that gains a shape). The same applies for the opposite, the compositor could just ignore that we requested SSD mode. Let&rsquo;s take a look at why this is a problem for winewayland:</p>
+<pre class="mermaid">
+  ---
+config:
+  flowchart:
+    wrappingWidth: 600
+---
+flowchart TD
+    A --&gt; |...|G[pGetWindowStyleMasks]
+    G --&gt; N[NtUserAdjustWindowRect]
+    %%  N --&gt; D[apply_window_pos]
+    N --&gt; |...|H[pWindowPosChanged]
+    H --&gt; I[&#34;Create xdg_toplevel&#34;]
+    I --&gt; |...|P([&#34;WM_WAYLAND_CONFIGURE&#34;])
+    P --&gt; P1[&#34;NtUserSetRawWindowPos&#34;]
+
+    K --&gt; |...|O[&#34;zxdg_toplevel_decoration_v1::configure&#34;]
+    O --&gt; |...|U[&#34;xdg_surface::configure&#34;]
+    U --&gt; Y[&#34;Post WM_WAYLAND_CONFIGURE&#34;]
+
+    I ~~~ O
+    Y ~~~ P
+    
+    subgraph row [&#34; &#34;]
+      A([Application Thread])
+      K([Winewayland Dispatcher])
+    end
+</pre>
+
+<p>win32u&rsquo;s <code>pGetWindowStyleMasks</code> call is what tells win32u if the visible rect should include the client side decorations or not. Evidently, win32u requires us to make an assumption on what the wayland compositor will return even before the <code>xdg_toplevel</code> is created. No matter what we assume, if the app changes its style (which it is free to do) we are unable to accomodate it without recreating the toplevel since <code>zxdg_toplevel_decoration_v1::set_mode</code> doesn&rsquo;t work for us as described above.</p>
+<p>This was the primary reason that I was deterred from looking further into the server-side decorations situation at the time.</p>
+<h2 id="part-2-a-new-hope">Part 2: A New Hope</h2>
+<p>One day I saw this amazing piece of news:</p>
+<blockquote>
+<p>For objects of version 2 or newer, creating an <code>xdg_toplevel_decoration</code> from an <code>xdg_toplevel</code> which has a buffer attached or committed is allowed. The initial decoration mode of the surface if a buffer is already attached depends on whether a <code>xdg_toplevel_decoration</code> object has been associated with the surface or not prior to this request.</p>
+</blockquote>
+<blockquote>
+<p>If an <code>xdg_toplevel_decoration</code> was associated with the surface, then destroyed without a surface commit, the previous decoration mode is retained.</p>
+</blockquote>
+<p>Best. Day. Ever. (but not really)</p>
+<p>Let&rsquo;s look at that diagram from before, but this time with some hypothetical implementation of <code>zxdg_toplevel_decoration_v1</code> version 2 for winewayland:</p>
+<pre class="mermaid">
+  ---
+config:
+  flowchart:
+    wrappingWidth: 600
+---
+flowchart TD
+    A --&gt; |...|G[pGetWindowStyleMasks]
+    G --&gt; N[NtUserAdjustWindowRect]
+    N --&gt; |...|H[pWindowPosChanged]
+    H --&gt; I[&#34;Create/Destroy zxdg_toplevel_decoration_v1&#34;]
+    I --&gt; |...|P([&#34;WM_WAYLAND_CONFIGURE&#34;])
+    P --&gt; P1[&#34;NtUserSetRawWindowPos&#34;]
+
+    K --&gt; |...|O[&#34;zxdg_toplevel_decoration_v1::configure&#34;]
+    O --&gt; |...|U[&#34;xdg_surface::configure&#34;]
+    U --&gt; Y[&#34;Post WM_WAYLAND_CONFIGURE&#34;]
+
+    I ~~~ O
+    Y ~~~ P
+    
+    subgraph row [&#34; &#34;]
+      A([Application Thread])
+      K([Winewayland Dispatcher])
+    end
+</pre>
+
+<p>There&rsquo;s still no avoiding guessing which decoration mode the compositor will pick. For example, if we attempt to adjust the visible rect and apply the new decoration state after the initial window position is set (at <code>pWindowPosChanged</code>) this would lead to problems when tiled states (e.g in a tiling WM, or maximizing a window in a floating WM) since we have a strict size hint to follow in these states.</p>
+<p><strong>TODO: add another diagram</strong></p>
+<p>If an app starts maximized we use the compositor provided size hint with our client decorated assumption (which was made in the call to <code>pGetWindowStyleMasks</code>). Then we realize the compositor did respect our server-side decorated preference, so we adjust the size of the window and now there is a gap between the edges of your screen and the window. If the compositor works correctly, we should recieve a new size hint and then resize the app for the second time.</p>
+<p><strong>TODO: third diagram to show the resizing</strong></p>
+<p>I don&rsquo;t know about you but I certainly don&rsquo;t think Windows works that way, so who knows how many issues that will cause with Windows apps. And who knows how many Wayland compositors work properly&hellip;</p>
+<p>TLDR: Assuming client decorated would be spec complaint but would cause issues in the most common case that the compositor does respect our server-side decorated preference.</p>
+<p>Clearly if we guess wrong the consequences are bad, so why don&rsquo;t we try to guess the more likely option: we will be server side decorated. Like the above method, we can support this in a spec-complaint way. However, it could lead to the same issue as above but in reverse: the window would be too large and we would be shrinking it. This option is the one I went with, and it seems to work well with most compositors since they do respect our server-side decorations preference! (AKA: nobody has complained yet)</p>
+<h2 id="part-3-xdg_popup-says-hello">Part 3: <code>xdg_popup</code> Says Hello</h2>
+<p>Yeah so you would think after all that trouble it would work, but it turns out we have some regressions.</p>
+<p><img src="/images/clipping.png" alt="clipping"></p>
+<p>That looks very much like a KWin bug&hellip; seems like it can&rsquo;t handle a subsurface going out of window geometry bounds. Let&rsquo;s ask Xaver Hugl just to be sure!</p>
+<blockquote>
+<p>&ldquo;xdg_popup is the only option to avoid the clipping. Or, if you can, constrain the [subsurface] to be within the parent window geometry, to avoid the problem entirely.&rdquo; - Xaver Hugl</p>
+</blockquote>
+<p>So <code>xdg_popup</code> it is&hellip; and this one is an even bigger can of worms than server side decorations ever was or could be.</p>
+<p>But before we go and try to implement it, does it even make sense for those windows to be <code>xdg_popup</code>?</p>
+<p>The popup window in the above screenshot are considered &ldquo;unmanaged&rdquo;, which means they have a specific set of attributes (a combination of style flags plus some other conditions). For example, we know for sure an unmanaged window doesn&rsquo;t have a titlebar.
+I believe the idea of unmanaged vs managed originates from winex11, and was also incorporated into winewayland much before I got my hands into it.</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-c" data-lang="c"><span style="display:flex;"><span>    <span style="color:#75715e">/* child windows are not managed */</span>
+</span></span><span style="display:flex;"><span>    style <span style="color:#f92672">=</span> <span style="color:#a6e22e">NtUserGetWindowLongW</span>(hwnd, GWL_STYLE);
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> ((style <span style="color:#f92672">&amp;</span> (WS_CHILD<span style="color:#f92672">|</span>WS_POPUP)) <span style="color:#f92672">==</span> WS_CHILD) <span style="color:#66d9ef">return</span> FALSE;
+</span></span><span style="display:flex;"><span>    <span style="color:#75715e">/* activated windows are managed */</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> (<span style="color:#f92672">!</span>(swp_flags <span style="color:#f92672">&amp;</span> (SWP_NOACTIVATE<span style="color:#f92672">|</span>SWP_HIDEWINDOW))) <span style="color:#66d9ef">return</span> TRUE;
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> (hwnd <span style="color:#f92672">==</span> <span style="color:#a6e22e">get_active_window</span>()) <span style="color:#66d9ef">return</span> TRUE;
+</span></span><span style="display:flex;"><span>    <span style="color:#75715e">/* windows with caption are managed */</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> ((style <span style="color:#f92672">&amp;</span> WS_CAPTION) <span style="color:#f92672">==</span> WS_CAPTION) <span style="color:#66d9ef">return</span> TRUE;
+</span></span><span style="display:flex;"><span>    <span style="color:#75715e">/* windows with thick frame are managed */</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> (style <span style="color:#f92672">&amp;</span> WS_THICKFRAME) <span style="color:#66d9ef">return</span> TRUE;
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> (style <span style="color:#f92672">&amp;</span> WS_POPUP)
+</span></span><span style="display:flex;"><span>    {
+</span></span><span style="display:flex;"><span>        <span style="color:#75715e">/* popup with sysmenu == caption are managed */</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">if</span> (style <span style="color:#f92672">&amp;</span> WS_SYSMENU) <span style="color:#66d9ef">return</span> TRUE;
+</span></span><span style="display:flex;"><span>        <span style="color:#75715e">/* full-screen popup windows are managed */</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">if</span> (fullscreen) <span style="color:#66d9ef">return</span> TRUE;
+</span></span><span style="display:flex;"><span>    }
+</span></span><span style="display:flex;"><span>    <span style="color:#75715e">/* application windows are managed */</span>
+</span></span><span style="display:flex;"><span>    ex_style <span style="color:#f92672">=</span> <span style="color:#a6e22e">NtUserGetWindowLongW</span>(hwnd, GWL_EXSTYLE);
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> (ex_style <span style="color:#f92672">&amp;</span> WS_EX_APPWINDOW) <span style="color:#66d9ef">return</span> TRUE;
+</span></span><span style="display:flex;"><span>    <span style="color:#75715e">/* windows that own popups are managed */</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> (<span style="color:#a6e22e">has_owned_popups</span>(hwnd)) <span style="color:#66d9ef">return</span> TRUE;
+</span></span><span style="display:flex;"><span>    <span style="color:#75715e">/* default: not managed */</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">return</span> FALSE;
+</span></span></code></pre></div><p>One observation is that windows with a caption (titlebar) are managed. In general, winewayland creates a toplevel for managed windows. An unmanaged window with a valid <code>window_surface</code> and owner would currently lead to a <code>wl_subsurface</code> being created. So our task would be to replace the <code>wl_subsurface</code> with the proposed <code>xdg_popup</code>. It turns out that <code>xdg_popup</code> is better than a <code>wl_subsurface</code> for unmanaged windows with an owner because they are their own seperate windows instead of being embedded in the owner window (e.g child window). For those familiar with X11, these types of windows map well to <code>CWOverrideRedirect</code> (and that&rsquo;s what <code>winex11.drv</code> uses for unmanaged windows!). IMO <code>xdg-popup</code> is much closer to <code>CWOverrideRedirect</code> than a subsurface with the added benefit of fixing our bug. It even allows for unifying the handling of <code>xdg_toplevel</code> and <code>xdg_popup</code> since they both use <code>xdg_surface</code>. Lets give this a try!</p>
+<p>To create an <code>xdg_popup</code> we need a two ingredients.</p>
+<ol>
+<li>A parent <code>xdg_surface</code>. Easy requirement to statisfy: Just use the owner window to grab it, if we don&rsquo;t have one fall back to using a toplevel.</li>
+<li>A <code>xdg_positioner</code>, or one specified through some other protocol before the <code>xdg_popup</code> is comitted. This is where it gets more interesting.</li>
+</ol>
+<p>A valid <code>xdg_positioner</code> also has a few requirements.</p>
+<ol>
+<li>A non-zero anchor rectangle (with respect to the owner <code>xdg_surface</code> geometry)</li>
+<li>a non-zero size (of the popup)</li>
+</ol>
+<p>Getting the size of the popup is relatively straight forward, it is stored within the <code>window_rects</code> given in <code>pWindowPosChanged</code> driver callback<sup id="fnref:1"><a href="#fn:1" class="footnote-ref" role="doc-noteref">1</a></sup>. But what about that anchor rectangle&hellip; the owner surface can change size at any time and we would need to ensure that the anchor doesn&rsquo;t fall outside the owner surface. To work around this, we know that toplevel surface must have a size of at least <code>1x1</code> and a top-left corner of <code>(0,0)</code> so our anchor rectangle is <code>(0,0)-(1,1)</code> and is always valid. But now our popup won&rsquo;t spawn in the correct location, since it relies on the anchor for positioning. Enter <code>xdg_positioner::set_offset</code>, we pass in the appropriate values whilst using bottom right positioner gravity and it works! (Note: I&rsquo;m not sure if the positioner gravity is necessary yet)</p>
+<p><img src="/images/working_popup.png" alt="working popup"></p>
+<p>Then if the <code>xdg_popup</code> moves on the windows side, we can use <code>xdg_popup::reposition</code> to move it and make the wayland side match what is happening on the Windows side. Neat!</p>
+<p>Except for one problem: <code>xdg_popup</code> can be dismissed at any time by the compositor (<code>xdg_popup::popup_done</code>), luckily the protocol only defines this to occur when a popup has a &ldquo;grab&rdquo; and we don&rsquo;t use those. However, it does not define behavior of ungrabbed popups, which means theoretically we would need to handle that case. Our unmanaged window doesn&rsquo;t have such restriction, so what can we do? Just create the popup again if we get a <code>xdg_popup::handle_done</code>, an absolutely terrible solution but one that we are forced to use. Alternatively, we could destroy the window on the windows side but would that behavior be undesireable (i.e trigger a bug in the application)? There is no way to know all the possible ways a compositor could behave.</p>
+<p>And another problem: A compositor could theoretically ignore our choosen position and move that <code>xdg_popup</code> somewhere where we don&rsquo;t want it. Theoretically, this could lead to a feedback loop where the windows side keeps moving that <code>xdg_popup</code> back to where it should be and the Wayland compositor moves it somewhere else. The protocol seems to suggest that with no constraint adjustments the popup won&rsquo;t be moved by the compositor:</p>
+<p>From <code>xdg_positioner::set_offset</code>:</p>
+<blockquote>
+<p>Specify the surface position offset relative to the position of the anchor on the anchor rectangle and the anchor on the surface. For example if the anchor of the anchor rectangle is at (x, y), the surface has the gravity bottom|right, and the offset is (ox, oy), the calculated surface position will be (x + ox, y + oy). The offset position of the surface is the one used for constraint testing. See set_constraint_adjustment.</p>
+</blockquote>
+<p>For now, I have decided to not sync the wayland position with the windows one since I am not sure if we can assume that the popup won&rsquo;t be moved from where we want it. It would be nice if it was spelled out more clearly for us noobs to understand :)</p>
+<h2 id="part-4-bugs-conclusions-profit">Part 4: Bugs, Conclusions, Profit</h2>
+<p><strong>TODO: Talk about the bug with ack_configure handling and the other bug with smithbox</strong></p>
+<p>Wine has had an extremely annoying bug with <code>winex11.drv</code> where on some CEF applications the SSD&rsquo;s would cut off a window&rsquo;s CSD, leading to black portion of windows on <code>winex11.drv</code><sup id="fnref:2"><a href="#fn:2" class="footnote-ref" role="doc-noteref">2</a></sup>. <code>winewayland.drv</code> ended up having problems too, where the client surface would overlap the host titlebar, which causes different issues. The logic in Wine for enabling SSDs had seemed pretty flawless, but the <code>winewayland.drv</code> implementation is what finally made me understand what the issue was since it gave a very clear visual on exactly what was happening.</p>
+<p>Here is how the ZZZ launcher looked under <code>winex11.drv</code> before this issue was fixed</p>
+<p><img src="/images/broken_hyp.png" alt="Broken ZZZ Launcher"></p>
+<p>If it is not clear, the the top ~20 pixels of the application are cut off due to the SSD. Let&rsquo;s look at the <code>get_visible_rect</code> method that computes the visible rect dimensions to see why this is happening.</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-c" data-lang="c"><span style="display:flex;"><span><span style="color:#66d9ef">static</span> RECT <span style="color:#a6e22e">get_visible_rect</span>( HWND hwnd, BOOL shaped, UINT style, UINT ex_style, <span style="color:#66d9ef">const</span> <span style="color:#66d9ef">struct</span> window_rects <span style="color:#f92672">*</span>rects )
+</span></span><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>    UINT dpi <span style="color:#f92672">=</span> <span style="color:#a6e22e">get_dpi_for_window</span>( hwnd ), style_mask, ex_style_mask;
+</span></span><span style="display:flex;"><span>    RECT visible_rect, rect <span style="color:#f92672">=</span> {<span style="color:#ae81ff">0</span>};
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> (<span style="color:#a6e22e">get_present_rect</span>( hwnd, <span style="color:#f92672">&amp;</span>rect, <span style="color:#a6e22e">get_thread_dpi</span>() )) <span style="color:#66d9ef">return</span> rect;
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> (<span style="color:#a6e22e">IsRectEmpty</span>( <span style="color:#f92672">&amp;</span>rects<span style="color:#f92672">-&gt;</span>window ) <span style="color:#f92672">||</span> <span style="color:#a6e22e">EqualRect</span>( <span style="color:#f92672">&amp;</span>rects<span style="color:#f92672">-&gt;</span>window, <span style="color:#f92672">&amp;</span>rects<span style="color:#f92672">-&gt;</span>client ) <span style="color:#f92672">||</span> shaped <span style="color:#f92672">||</span> <span style="color:#f92672">!</span>decorated_mode) <span style="color:#66d9ef">return</span> rects<span style="color:#f92672">-&gt;</span>window;
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> (<span style="color:#f92672">!</span>user_driver<span style="color:#f92672">-&gt;</span><span style="color:#a6e22e">pGetWindowStyleMasks</span>( hwnd, style, ex_style, <span style="color:#f92672">&amp;</span>style_mask, <span style="color:#f92672">&amp;</span>ex_style_mask )) <span style="color:#66d9ef">return</span> rects<span style="color:#f92672">-&gt;</span>window;
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> (<span style="color:#f92672">!</span><span style="color:#a6e22e">NtUserAdjustWindowRect</span>( <span style="color:#f92672">&amp;</span>rect, style <span style="color:#f92672">&amp;</span> style_mask, FALSE, ex_style <span style="color:#f92672">&amp;</span> ex_style_mask, dpi )) <span style="color:#66d9ef">return</span> rects<span style="color:#f92672">-&gt;</span>window;
+</span></span></code></pre></div><p>The way wine computes the visible rect size is rather clever. Depending on the window style an application has, the size of its rect may be different, and there&rsquo;s a builtin win32u routine that computes this for us (<code>NtUserAdjustWindowRect</code>). So we pass in a style using the driver provided style masks and get back a new rect that we use as the visible rect!</p>
+<p>Like I described in the introduction, the dimensions of the visible rect is what a driver uses to set up the size of its windows. What if after window rect is adjusted the visible rect is smaller than the client rect? This would lead to the exact behavior I was seeing with winewayland. Therefore, let&rsquo;s try checking if the client rect extends beyond the visible rect.</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-c" data-lang="c"><span style="display:flex;"><span>    <span style="color:#75715e">/* fall back to the window rect if the client rect extends beyond the visible rect */</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> (visible_rect.top <span style="color:#f92672">&gt;</span> rects<span style="color:#f92672">-&gt;</span>client.top <span style="color:#f92672">||</span> visible_rect.bottom <span style="color:#f92672">&lt;</span> rects<span style="color:#f92672">-&gt;</span>client.bottom) <span style="color:#66d9ef">return</span> rects<span style="color:#f92672">-&gt;</span>window;
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> (visible_rect.left <span style="color:#f92672">&gt;</span> rects<span style="color:#f92672">-&gt;</span>client.left <span style="color:#f92672">||</span> visible_rect.right <span style="color:#f92672">&lt;</span> rects<span style="color:#f92672">-&gt;</span>client.right) <span style="color:#66d9ef">return</span> rects<span style="color:#f92672">-&gt;</span>window;
+</span></span></code></pre></div><p>Now will it work?</p>
+<p><img src="/images/working_hyp.png" alt="working ZZZ launcher"></p>
+<p>Wallahi, it does!</p>
+<p>Now that we are at the end of this blog post, you may be wondering when you can expect to use this work. You can already use it, and many users have been enjoying a server-side decorations implementation for a long time since it has been part of <code>Proton-EM</code> and its derivative projects (<code>GE-Proton</code>, <code>Proton-Cachyos</code> and <code>DW-Proton</code>) for several months now.</p>
+<p>Thanks for reading :3</p>
+<div class="footnotes" role="doc-endnotes">
+<hr>
+<ol>
+<li id="fn:1">
+<p>Note that this size is likely only used for constraint adjustment as we specify our actual size with <code>xdg_surface::set_window_geometry</code>&#160;<a href="#fnref:1" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:2">
+<p>Or at least it used to, seems that something has changed and now <code>winex11.drv</code> seems to share the same behavior as <code>winewayland.drv</code> on KWin + XWayland at least.&#160;<a href="#fnref:2" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+</ol>
+</div>
+
+    </div>
+    <div class="post-footer">
+      
+    </div>
+  </article>
+
+    </main>
+    
+      <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+      </script>
+    
+  </body>
+</html>

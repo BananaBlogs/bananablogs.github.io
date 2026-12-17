@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="169.69038mm"
+   height="116.28249mm"
+   viewBox="0 0 169.69038 116.28249"
+   version="1.1"
+   id="svg1"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs1" />
+  <g
+     id="layer1"
+     transform="translate(-16.58592,-58.270131)">
+    <rect
+       style="fill:#000000;fill-opacity:0;stroke-width:0.365;stroke-dasharray:none"
+       id="rect1"
+       width="132.4342"
+       height="98.565788"
+       x="53.842106"
+       y="75.986839" />
+    <rect
+       style="fill:#000000;fill-opacity:0;stroke:#000000;stroke-width:1.565;stroke-dasharray:none;stroke-opacity:1"
+       id="rect3"
+       width="166.73683"
+       height="112.02631"
+       x="17.36842"
+       y="59.052631" />
+    <rect
+       style="fill:#000000;fill-opacity:0;stroke:#000000;stroke-width:1.565;stroke-dasharray:none;stroke-opacity:1"
+       id="rect4"
+       width="166.52432"
+       height="90.788017"
+       x="17.440855"
+       y="80.514633" />
+    <rect
+       style="fill:#000000;fill-opacity:0;stroke:#000000;stroke-width:1.565;stroke-dasharray:none;stroke-opacity:1"
+       id="rect5"
+       width="17.201939"
+       height="15.290612"
+       x="163.65733"
+       y="62.118111" />
+    <path
+       style="fill:#0000ff;fill-opacity:1;stroke:#ff0000;stroke-width:0;stroke-dasharray:none;stroke-opacity:1"
+       d="M 68.936869,263.85129 V 226.63758 H 380.67793 692.41899 V 263.85129 301.065 H 380.67793 68.936869 Z m 617.991581,-0.30503 v -32.02819 h -35.68856 -35.68855 v 32.02819 32.02819 h 35.68855 35.68856 z"
+       id="path58"
+       transform="scale(0.26458333)" />
+    <path
+       style="fill:#e6e6e6;fill-opacity:1;stroke:#ff0000;stroke-width:0;stroke-dasharray:none;stroke-opacity:1"
+       d="m 621.53514,263.64209 v -25.84301 h 29.53487 29.53486 v 25.84301 25.84301 h -29.53486 -29.53487 z"
+       id="path59"
+       transform="scale(0.26458333)" />
+    <path
+       style="fill:#ffffff;fill-opacity:1;stroke:#ff0000;stroke-width:0;stroke-dasharray:none;stroke-opacity:1"
+       d="m 69.247976,475.74259 v -167.724 H 380.4142 691.58043 v 167.724 167.72399 H 380.4142 69.247976 Z"
+       id="path60"
+       transform="scale(0.26458333)" />
+  </g>
+  <g
+     id="layer2"
+     transform="translate(-16.58592,-58.270131)">
+    <path
+       style="fill:#000000;fill-opacity:0;stroke:#000000;stroke-width:1.565;stroke-dasharray:none;stroke-opacity:1"
+       d="m 166.00832,64.145315 12.90145,10.990128"
+       id="path5" />
+    <text
+       xml:space="preserve"
+       style="font-size:8.46667px;writing-mode:lr-tb;direction:ltr;fill:#f9f9f9;fill-opacity:1;stroke:#000000;stroke-width:0;stroke-dasharray:none;stroke-opacity:1"
+       x="68.466278"
+       y="71.874184"
+       id="text45"><tspan
+         id="tspan45"
+         style="fill:#f9f9f9;stroke-width:0;stroke-dasharray:none"
+         x="68.466278"
+         y="71.874184">Non-Client Area</tspan></text>
+    <path
+       style="fill:#000000;fill-opacity:0;stroke:#000000;stroke-width:1.565;stroke-dasharray:none;stroke-opacity:1"
+       d="M 178.86797,63.85801 166.20543,74.848138"
+       id="path6" />
+    <text
+       xml:space="preserve"
+       style="font-size:8.46667px;writing-mode:lr-tb;direction:ltr;fill:#000000;fill-opacity:1;stroke:#ff0000;stroke-width:0;stroke-dasharray:none;stroke-opacity:1"
+       x="57.846455"
+       y="124.74969"
+       id="text60"><tspan
+         id="tspan60"
+         style="font-size:8.46667px;stroke-width:0"
+         x="57.846455"
+         y="124.74969">Client Area/Client Rect</tspan></text>
+  </g>
+</svg>

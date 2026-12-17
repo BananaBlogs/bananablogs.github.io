@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+	<channel>
+		<title>Posts on The Banana Blogs</title>
+		<link>http://localhost:1313/posts/</link>
+		<description>Recent content in Posts on The Banana Blogs</description>
+		<generator>Hugo</generator>
+		<language>en-us</language>
+		
+		
+		
+		
+			<lastBuildDate>Fri, 09 Oct 2026 23:37:40 -0400</lastBuildDate>
+		
+			<atom:link href="http://localhost:1313/posts/index.xml" rel="self" type="application/rss+xml" />
+			<item>
+				<title>Server-Side Decorations and winewayland</title>
+				<link>http://localhost:1313/posts/blog1/</link>
+				<pubDate>Fri, 09 Oct 2026 23:37:40 -0400</pubDate>
+				<guid>http://localhost:1313/posts/blog1/</guid>
+				<description>&lt;h2 id=&#34;part-0-background&#34;&gt;Part 0: Background&lt;/h2&gt;&#xA;&lt;p&gt;Windows and Wayland are quite different. For the purposes of server side decorations I will introduce some Windows terminology in the following diagram of this example window. For the purposes of an example it is a &amp;ldquo;normal&amp;rdquo; window with &lt;code&gt;WS_OVERLAPPEDWINDOW | WS_VISIBLE&lt;/code&gt; style, this style includes &lt;code&gt;WS_CAPTION&lt;/code&gt; which is how we know that the window has a titlebar.&lt;/p&gt;&#xA;&lt;p&gt;&lt;img src=&#34;http://localhost:1313/images/non-client-example.svg&#34; alt=&#34;diagram0a&#34;&gt;&lt;/p&gt;&#xA;&lt;p&gt;If we assume that this window is &lt;code&gt;400x300&lt;/code&gt; including its non-client area then the window rects in wine could look like the following:&lt;/p&gt;</description>
+			</item>
+	</channel>
+</rss>
