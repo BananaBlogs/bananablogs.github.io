@@ -1,0 +1,11 @@
+{{- $src := .Get "src" -}}
+{{- $ext := path.Ext $src | lower | strings.TrimPrefix "." -}}
+{{- $type := cond (eq $ext "webm") "video/webm" "video/mp4" -}}
+<figure class="carousel-slide" role="group" aria-roledescription="slide">
+  <video controls preload="metadata" playsinline>
+    <source src="{{ $src | relURL }}" type="{{ $type }}">
+  </video>
+  {{ with .Get "caption" }}
+    <figcaption>{{ . | markdownify }}</figcaption>
+  {{ end }}
+</figure>

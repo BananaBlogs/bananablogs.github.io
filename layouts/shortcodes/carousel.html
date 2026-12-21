@@ -1,0 +1,16 @@
+{{- .Page.Store.Set "hasCarousel" true -}}
+<div class="carousel" role="region" aria-roledescription="carousel" aria-label="{{ .Get "label" | default "Image carousel" }}">
+  <div class="carousel-track">
+    {{ .Inner }}
+  </div>
+  <button class="carousel-button carousel-prev" type="button" aria-label="Previous image">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m15 18-6-6 6-6"></path>
+    </svg>
+  </button>
+  <button class="carousel-button carousel-next" type="button" aria-label="Next image">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m9 18 6-6-6-6"></path>
+    </svg>
+  </button>
+</div>

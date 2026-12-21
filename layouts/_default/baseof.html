@@ -56,5 +56,8 @@
         mermaid.initialize({ startOnLoad: true, theme: 'dark' });
       </script>
     {{ end }}
+    {{ if .Store.Get "hasCarousel" }}
+      <script src="{{ "js/carousel.js" | relURL }}" defer></script>
+    {{ end }}
   </body>
 </html>

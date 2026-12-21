@@ -1,0 +1,11 @@
+{{- $alt := .Get "alt" | default "" -}}
+<figure class="carousel-slide" role="group" aria-roledescription="slide">
+  <img
+    src="{{ .Get "src" | relURL }}"
+    alt="{{ $alt }}"
+    loading="lazy"
+    decoding="async">
+  {{ with (.Get "caption" | default $alt) }}
+    <figcaption>{{ . | markdownify }}</figcaption>
+  {{ end }}
+</figure>
