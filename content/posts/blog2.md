@@ -1,6 +1,7 @@
 +++
 date = '2026-12-26T12:37:40-04:00'
 title = 'Proton-EM: Building upon Proton, and Giving Back'
+description = 'How Proton-EM helped bring FSR 4 to Proton Experimental, improved winewayland, and enabled anti-cheat compatibility in Proton-GE, Proton-CachyOS, and DW-Proton.'
 +++
 
 This post covers how [Proton-EM](https://github.com/BananaWorks07/Proton) helped bring FSR 4 to Proton Experimental, winewayland to Proton, and improved support for some games utilizing kernel level anti cheats. This code has been part of Proton-GE, Proton-CachyOS, and DW-Proton for over a year. 
