@@ -8,11 +8,18 @@ theme = 'm10c'
     author = 'Etaash Mathamsetty'
     description = 'Likes bananas and building stuff. Studies ECE @ UIUC'
     favicon = '/favicon.png'
+    math = true
 
 [markup]
-    [markup.goldmark]
+  [markup.goldmark]
     [markup.goldmark.renderer]
-        unsafe = true
+      unsafe = true
+    [markup.goldmark.extensions]
+      [markup.goldmark.extensions.passthrough]
+        enable = true
+        [markup.goldmark.extensions.passthrough.delimiters]
+          block = [['\[', '\]'], ['$$', '$$']]
+          inline = [['\(', '\)']]
 
 [caches]
   [caches.images]

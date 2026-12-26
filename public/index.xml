@@ -10,15 +10,15 @@
 		
 		
 		
-			<lastBuildDate>Sun, 20 Dec 2026 23:37:40 -0400</lastBuildDate>
+			<lastBuildDate>Sat, 26 Dec 2026 12:37:40 -0400</lastBuildDate>
 		
 			<atom:link href="http://localhost:1313/index.xml" rel="self" type="application/rss+xml" />
 			<item>
 				<title>Proton-EM: Building upon Proton, and Giving Back</title>
 				<link>http://localhost:1313/posts/blog2/</link>
-				<pubDate>Sun, 20 Dec 2026 23:37:40 -0400</pubDate>
+				<pubDate>Sat, 26 Dec 2026 12:37:40 -0400</pubDate>
 				<guid>http://localhost:1313/posts/blog2/</guid>
-				<description>&lt;p&gt;This post covers how &lt;a href=&#34;https://github.com/BananaWorks07/Proton&#34;&gt;Proton-EM&lt;/a&gt; helped bring FSR 4 to Proton Experimental, and where projects like Proton-GE, Proton-CachyOS, and DW-Proton got some of their features from.&lt;/p&gt;&#xA;&lt;h2 id=&#34;motivations&#34;&gt;Motivations&lt;/h2&gt;&#xA;&lt;p&gt;For a long time Proton-EM has existed locally, if I found a game that didn&amp;rsquo;t work I would often write a patch for it on top of Proton Experimental and then get to playing that game. Honestly, I used to have more fun doing that than playing the games themselves. Each game I fixed was a new learning experience for me, and the more I did this the more I learned systems programming. I started with knowing almost nothing about systems, I just knew the basics of C, so wine development helped me learn so much over just 2-3 years. I remember just staring at the programs I disassembled using Ghidra for hours until it clicked. In fact, I often skipped studying and homework just to work on wine (and other projects) because at some point I found little value in school. Fast forward a few years and I had gotten into a university and I was just sitting idle during my last few months of high school just waiting for it to end. Around March or April 2025, my parents had bought me a new laptop (for university of course), and it had the almighty AMD HX 370, so naturally one of the first things I tried was compiling Proton and it finished the entire thing in like 2 hours &amp;hellip; god damn this would be a mighty (portable) development machine.&lt;/p&gt;</description>
+				<description>&lt;p&gt;This post covers how &lt;a href=&#34;https://github.com/BananaWorks07/Proton&#34;&gt;Proton-EM&lt;/a&gt; helped bring FSR 4 to Proton Experimental, winewayland to Proton, and improved support for some games utilizing kernel level anti cheats. This code has been part of Proton-GE, Proton-CachyOS, and DW-Proton for over a year.&lt;/p&gt;&#xA;&lt;h2 id=&#34;motivations&#34;&gt;Motivations&lt;/h2&gt;&#xA;&lt;p&gt;For a long time Proton-EM has (kind of) existed locally, if I found a game that didn&amp;rsquo;t work I would often write a patch for it on top of Proton Experimental and then get to playing that game. Honestly, I used to have more fun doing that than playing the games themselves. Each game I fixed was a new learning experience for me, and the more I did this the more I learned systems programming. I started with knowing almost nothing about systems, I just knew the basics of C, so Wine development helped me learn so much over just 2-3 years. I remember just staring for hours at the programs I disassembled using Ghidra until it clicked. In fact, I often skipped studying and homework just to work on Wine (and other projects) because I found school less important.&lt;/p&gt;</description>
 			</item>
 			<item>
 				<title>Server-Side Decorations and winewayland</title>
