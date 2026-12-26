@@ -4,7 +4,7 @@ title = 'Proton-EM: Building upon Proton, and Giving Back'
 description = 'How Proton-EM helped bring FSR 4 to Proton Experimental, improved winewayland, and enabled anti-cheat compatibility in Proton-GE, Proton-CachyOS, and DW-Proton.'
 +++
 
-This post covers how [Proton-EM](https://github.com/BananaWorks07/Proton) helped bring FSR 4 to Proton Experimental, winewayland to Proton, and improved support for some games utilizing kernel level anti cheats. This code has been part of Proton-GE, Proton-CachyOS, and DW-Proton for over a year. 
+This post covers how [Proton-EM](https://github.com/BananaWorks07/Proton) helped bring FSR 4 to Proton Experimental, winewayland to Proton, and improved support for some games utilizing kernel level anti cheats. This code has been part of [Proton-GE](https://github.com/gloriouseggroll/proton-ge-custom), [Proton-CachyOS](https://github.com/CachyOS/proton-cachyos), and [DW-Proton](https://dawn.wine/dawn-winery/dwproton/) for over a year. 
 
 ## Motivations
 
@@ -30,7 +30,7 @@ On July 15th 2025, I created a [pull request](https://github.com/ValveSoftware/w
 
 Since I didn't have anything to do with their code, I can only guess based on the end result what occurred. 
 
-Presumably, Valve had an interest in making FSR 4.1.1 INT8 to work on the Steam Machine. So, Arek Hiler at CodeWeavers took the already existing `amdxc64` shim I had created, and [automatically enabled FSR 4 for RDNA 3 GPUs](https://github.com/ValveSoftware/wine/commit/77f9f14ad5996e22151f63acc9de492afde356b4). Then, someone (presumably AMD) created a modified version of the FSR 4.1.1 `amdxcffx64.dll` that whitelists all RDNA 3 GPUs (through a table of device IDs) to work with the FSR 4.1.1 INT8 path. Finally, either Valve or CodeWeavers included that DLL in Proton. This meant we have FSR 4.1.1 INT8 working out of the box on RDNA 3 GPUs with Proton, with no Machine Learning Frame Generation (MLFG) or RDNA 4 support. However, this is plenty for the Steam Machine.
+Presumably, Valve had an interest in making FSR 4.1.1 INT8 to work on the Steam Machine. So, [Arek Hiler](https://github.com/ivyl) at CodeWeavers took the already existing `amdxc64` shim I had created, and [automatically enabled FSR 4 for RDNA 3 GPUs](https://github.com/ValveSoftware/wine/commit/77f9f14ad5996e22151f63acc9de492afde356b4). Then, someone (presumably AMD) created a modified version of the FSR 4.1.1 `amdxcffx64.dll` that whitelists all RDNA 3 GPUs (through a table of device IDs) to work with the FSR 4.1.1 INT8 path. Finally, either Valve or CodeWeavers included that DLL in Proton. This meant we have FSR 4.1.1 INT8 working out of the box on RDNA 3 GPUs with Proton, with no Machine Learning Frame Generation (MLFG) or RDNA 4 support. However, this is plenty for the Steam Machine.
 
 As far as I know, nothing more has been done on the topic of FSR 4 support in Proton Experimental to date (December 2026).
 
@@ -194,8 +194,6 @@ By the time I heard about what happened, it was too late to do damage control, s
 > 
 > \- GloriousEggroll
 
-W larp bro. 
-
 Due to what happened, I split my Proton into a private and public version. The public version was the same Proton-EM as before this anti cheat fiasco, and I kept my ntoskrnl patches in the private version. Most development happened on the private version, and I would cherry pick patches onto the public branch. Alongside the regular development, I reworked all the ntoskrnl patches to be cleaner and more correct in the private version. 
 
 Once I saw that it was safe to make the ntoskrnl code public again, I brought the ACE patches back to the public branch and nothing catastrophic happened this time. Interestingly, some of the same functions that were implemented as part of getting ACE to work were also needed by other games that didn't use ACE like Neverness To Everness (NTE). 
@@ -267,7 +265,7 @@ So, Proton-EM 11 is still in the works, and as you can tell I want it to be some
 
 More importantly, I made this blog post to show how far curiosity can take you. I started by patching games that didn't work, sometimes resulting in patches upstream, sometimes not. Eventually, that curiosity led to huge endeavours like an improved winewayland driver. The bar for entry truly is just a willingness to put in the necessary effort. If anything, I hope this post inspires you to spend some time tinkering like I have.
 
-PS: If you are taking ECE 391 next semester at UIUC, feel free to visit my office hours! I wasn't able to join course staff this semester (FA26) since I didn't have work authorization in the US. That is no longer the case. On that note, if you have some work that you think is a good fit for me, feel free to contact me!
+PS: If you are taking ECE 391 next semester at [UIUC](https://illinois.edu/), feel free to visit my office hours! I wasn't able to join course staff this semester (FA26) since I didn't have work authorization in the US. That is no longer the case. On that note, if you have some work that you think is a good fit for me, feel free to contact me!
 
 [^1]: A WMMA operation is typically \(A \cdot B + C = D\), with D being the result
 [^2]: Likely with bad performance on some older/lower spec GPUs
