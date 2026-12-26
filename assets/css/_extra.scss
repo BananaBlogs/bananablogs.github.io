@@ -145,6 +145,7 @@ body {
   border: 1px solid rgba($primary-color, 0.4);
   border-radius: 100%;
   cursor: pointer;
+  opacity: 0;
   transform: translateY(-50%);
   transition: opacity 0.2s, background 0.2s;
 }
@@ -155,14 +156,34 @@ body {
   height: 1.25rem;
 }
 
+.carousel:hover .carousel-button,
+.carousel:has(.carousel-button:focus-visible) .carousel-button,
+.carousel-button:focus-visible {
+  opacity: 1;
+}
+
 .carousel-button:hover:not(:disabled) {
   color: $lightest-color;
   background: $darkest-color;
 }
 
 .carousel-button:disabled {
-  opacity: 0.35;
   cursor: default;
+}
+
+.carousel:hover .carousel-button:disabled,
+.carousel:has(.carousel-button:focus-visible) .carousel-button:disabled {
+  opacity: 0.35;
+}
+
+@media (hover: none) {
+  .carousel-button {
+    opacity: 1;
+  }
+
+  .carousel-button:disabled {
+    opacity: 0.35;
+  }
 }
 
 .carousel-prev {
