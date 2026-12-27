@@ -30,7 +30,7 @@ On July 15th 2025, I created a [pull request](https://github.com/ValveSoftware/w
 
 Since I didn't have anything to do with their code, I can only guess based on the end result what occurred. 
 
-Presumably, Valve had an interest in making FSR 4.1.1 INT8 to work on the Steam Machine. So, [Arek Hiler](https://github.com/ivyl) at CodeWeavers took the already existing `amdxc64` shim I had created, and [automatically enabled FSR 4 for RDNA 3 GPUs](https://github.com/ValveSoftware/wine/commit/77f9f14ad5996e22151f63acc9de492afde356b4). Then, someone (presumably AMD) created a modified version of the FSR 4.1.1 `amdxcffx64.dll` that whitelists all RDNA 3 GPUs (through a table of device IDs) to work with the FSR 4.1.1 INT8 path. Finally, either Valve or CodeWeavers included that DLL in Proton. This meant we have FSR 4.1.1 INT8 working out of the box on RDNA 3 GPUs with Proton, with no Machine Learning Frame Generation (MLFG) or RDNA 4 support. However, this is plenty for the Steam Machine.
+Presumably, Valve had an interest in making FSR 4.1.1 INT8 to work on the Steam Machine. So, Arek Hiler at CodeWeavers took the already existing `amdxc64` shim I had created, and [automatically enabled FSR 4 for RDNA 3 GPUs](https://github.com/ValveSoftware/wine/commit/77f9f14ad5996e22151f63acc9de492afde356b4). Then, someone (presumably AMD) created a modified version of the FSR 4.1.1 `amdxcffx64.dll` that whitelists all RDNA 3 GPUs (through a table of device IDs) to work with the FSR 4.1.1 INT8 path. Finally, either Valve or CodeWeavers included that DLL in Proton. This meant we have FSR 4.1.1 INT8 working out of the box on RDNA 3 GPUs with Proton, with no Machine Learning Frame Generation (MLFG) or RDNA 4 support. However, this is plenty for the Steam Machine.
 
 As far as I know, nothing more has been done on the topic of FSR 4 support in Proton Experimental to date (December 2026).
 
@@ -259,7 +259,7 @@ Other games, like Star Wars Jedi: Fallen Order, are also able to use AMD's D3D11
 
 Initially, I didn't really care much about the stability of Proton-EM releases, since it was always a project about learning and development. However, over time my standards for myself got higher and higher to the point where I don't want to release something unless it's perfect. Therefore, the time between releases grew due to my workload in university, and my personal standards for code are higher than ever before. 
 
-However, since I let other projects like Proton-CachyOS/Proton-GE take my code (as the GPL allows), I don't need to make a release for my improvements to make it into your hands. This has been what was happening for the last handful of months as I didn't have the time to maintain Proton (or even write Wine patches) because of how diabolical my university schedule was[^5]. 
+Since I let other projects like Proton-CachyOS/Proton-GE take my code (as the GPL allows), I don't need to make a release for my improvements to make it into your hands. This has been what was happening for the last handful of months as I didn't have the time to maintain Proton (or even write Wine patches) because of how diabolical my university schedule was[^5]. 
 
 So, Proton-EM 11 is still in the works, and as you can tell I want it to be something that meets the new bar I've set for myself.
 
