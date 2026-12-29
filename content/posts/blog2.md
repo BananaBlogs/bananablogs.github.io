@@ -203,7 +203,7 @@ Thanks to the efforts of Nello De Gregois, these patches were merged into upstre
 
 ## The AMD Rabbit Hole
 
-Back in late 2023, I had a silly idea to get the native (Windows) version of `amd_ags_x64.dll` (AMD GPU Services library) working under Linux, and maybe even get HDR working on UE4 D3D11 titles that way. This enables games that linked the AGS library statically to utilize the AGS library under Proton. I found that doing this would require a somewhat accurate implementation of the internal extension interfaces for a few DLLs: `atiadlxx.dll` (ADL2), `amdxc64.dll` (D3D12 driver), `atidxx64.dll` (D3D11 Driver). 
+Back in late 2023, I had a silly idea to get the native (Windows) version of `amd_ags_x64.dll`, the AMD GPU Services (AGS) library, working under Linux, and maybe even get HDR working on UE4 D3D11 titles that way. This enables games that linked the AGS library statically to utilize the AGS library under Proton. I found that doing this would require a somewhat accurate implementation of the internal extension interfaces for a few DLLs: `atiadlxx.dll` (ADL2), `amdxc64.dll` (D3D12 driver), `atidxx64.dll` (D3D11 Driver). 
 
 The `atidxx64` implementation was the most difficult to make, since none of the interfaces are documented except for `IAmdDxExtInterface` and `IAmdDxExt` (taken from [here](https://github.com/GPUOpen-Tools/common_src_amddxext/blob/master/AmdDxExtApi.h)). This meant that most of the other interfaces had to be reverse engineered from the AGS DLL. 
 
@@ -265,7 +265,7 @@ So, Proton-EM 11 is still in the works, and as you can tell I want it to be some
 
 More importantly, I made this blog post to show how far curiosity can take you. I started by patching games that didn't work, sometimes resulting in patches upstream, sometimes not. Eventually, that curiosity led to huge endeavours like an improved winewayland driver. The bar for entry truly is just a willingness to put in the necessary effort. If anything, I hope this post inspires you to spend some time tinkering like I have.
 
-PS: If you are taking ECE 391 next semester at [UIUC](https://illinois.edu/), feel free to visit my office hours! I wasn't able to join course staff this semester (FA26) since I didn't have work authorization in the US. That is no longer the case. On that note, if you have some work that you think is a good fit for me, feel free to contact me!
+PS: If you are taking ECE 391 next semester at [UIUC](https://illinois.edu/), feel free to visit my office hours! I wasn't able to join course staff this semester (FA26) since I didn't have work authorization in the US. That is no longer the case. On that note, if you have some work that you think is a good fit for me, feel free to [contact me](mailto:code@bananaworks.dev)! Please note that responses will come from a different email address for the time being.
 
 [^1]: A WMMA operation is typically \(A \cdot B + C = D\), with D being the result
 [^2]: Likely with bad performance on some older/lower spec GPUs
