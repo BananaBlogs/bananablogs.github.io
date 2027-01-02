@@ -60,7 +60,7 @@
         </div>
         <div>
           <svg class="icon icon-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><title>clock</title><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-          20 min read
+          22 min read
         </div>
       </div>
     </header>
@@ -213,7 +213,7 @@
         <source src="/videos/deadkeys_wayland.webm" type="video/webm">
       </video>
       
-        <figcaption>Deadkeys working on winewayland for the first time (October 2025)</figcaption>
+        <figcaption>Dead keys working on winewayland for the first time (October 2025)</figcaption>
       
     </figure>
 
@@ -327,10 +327,36 @@
 </span></span><span style="display:flex;"><span>    0x58 = MultiDrawIndexedIndirectCountCtx
 </span></span></code></pre></div><p>Note: The version from 2024 was missing a few methods, which were added in my reworked version in 2026, shown above.</p>
 <p>Each interface is identified using an integer. For example, the UAV Overlap interface, <code>field_0x160</code>, has the id <code>0xf</code>. Then, an application gets a reference to an extension interface using <code>AmdDxExt::GetExtInterface</code> and passing in the appropriate ID.</p>
-<p>By 2024, I had something working in several games (without HDR) but the code wasn&rsquo;t good and it had a few issues. Then, for reasons I don&rsquo;t remember, I stopped working on reverse engineering it&hellip; maybe I found better things to do.</p>
-<p>By 2026, Paul Gofman had written a much improved version of <code>atiadlxx</code>, which solved a lot of the issues I had in my original version, so I decided to give it another try. After implementing a few functions within <code>atiadlxx</code>, fixing <a href="https://github.com/BananaWorks07/wine-valve/commit/78a809875fd1b744930b1047b02602669053b6b8" target="_blank" rel="noopener noreferrer">a use after realloc bug</a> (I hope this gets fixed upstream at some point&hellip;), and finishing up the <code>atidxx64</code> implementation, I finally got a UE4 DX11 game working with HDR through statically linked AGS in July 2026.</p>
+<p>By 2024, Some games, like <code>Star Wars Jedi: Fallen Order</code>, were able to use AMD&rsquo;s D3D11 extensions with my implementation, and I verified that the calls to the extension API (e.g <code>SetDepthBounds</code> in <code>field_0x168</code> above) were working.</p>
+<p>In 2026, Paul Gofman had written a much improved version of <code>atiadlxx</code>, which solved a lot of the issues I had in my original version, so I decided to give it another try. After implementing a few functions within <code>atiadlxx</code>, fixing <a href="https://github.com/BananaWorks07/wine-valve/commit/78a809875fd1b744930b1047b02602669053b6b8" target="_blank" rel="noopener noreferrer">a use after realloc bug</a> (I hope this gets fixed upstream at some point&hellip;), and finishing up the <code>atidxx64</code> implementation, I finally got <code>GRIP</code> (a UE4 DX11 game) working with HDR enabled through statically linked AGS in July 2026.</p>
 <p><img src="/images/GRIP_HDR.png" alt="GRIP working with HDR"></p>
-<p>Other games, like Star Wars Jedi: Fallen Order, are also able to use AMD&rsquo;s D3D11 extensions with this implementation, but I haven&rsquo;t measured if there is a performance benefit yet.</p>
+<p>The colorspace was set through AGS, where AGS updates the colorspace per output using the undocumented <code>ADL2_Display_SourceContentAttribute_Set</code> (<code>atiadlxx.dll</code>). I determined the function signature was</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-c" data-lang="c"><span style="display:flex;"><span><span style="color:#66d9ef">int</span> CDECL <span style="color:#a6e22e">ADL2_Display_SourceContentAttribute_Set</span>(ADL_CONTEXT_HANDLE ptr, <span style="color:#66d9ef">int</span> adapter_index, <span style="color:#66d9ef">int</span> display_index,
+</span></span><span style="display:flex;"><span>                                                  ADLSourceContentAttributes <span style="color:#f92672">*</span>attributes)
+</span></span></code></pre></div><p>Initially, determing what data was stored in the <code>ADLSourceContentAttributes</code> structure seemed a bit tricky. However, the AGS metadata structure was documented, so it was rather easy to fill in the ADL2 one.</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-c" data-lang="c"><span style="display:flex;"><span><span style="color:#75715e">/* undocumented structure */</span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">typedef</span> <span style="color:#66d9ef">struct</span>
+</span></span><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>    UINT32 unk; <span style="color:#75715e">/* 0x0: AGS sets this to 2 */</span>
+</span></span><span style="display:flex;"><span>    UINT32 tf; <span style="color:#75715e">/* 0x4: transfer function ADL_TF_* */</span>
+</span></span><span style="display:flex;"><span>    UINT32 colorspace; <span style="color:#75715e">/* 0x8: ADL_CS_* */</span>
+</span></span><span style="display:flex;"><span>    UINT32 reserved; <span style="color:#75715e">/* 0xc: (padding) */</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> chromaticityGreenX; <span style="color:#75715e">/* 0x10 -&gt; local_a8[4-5] (local_a8 is uint*) */</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> chromaticityGreenY; <span style="color:#75715e">/* 0x18 -&gt; local_a8[6-7] */</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> chromaticityBlueX; <span style="color:#75715e">/* 0x20 -&gt; local_a8[8-9] */</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> chromaticityBlueY; <span style="color:#75715e">/* 0x28 -&gt; local_a8[10-0xb] */</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> chromaticityRedX; <span style="color:#75715e">/* 0x30 -&gt; local_a8[0xc-0xd] */</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> chromaticityRedY; <span style="color:#75715e">/* 0x38 -&gt; local_a8[0xe-0xf] */</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> chromaticityWhiteX; <span style="color:#75715e">/* 0x40 -&gt; local_a8[0x10-0x11] */</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> chromaticityWhiteY; <span style="color:#75715e">/* 0x48 -&gt; local_a8[0x12-0x13] */</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> minLuminance; <span style="color:#75715e">/* 0x50 -&gt; local_a8[0x14-0x15] */</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> maxLuminance; <span style="color:#75715e">/* 0x58 -&gt; local_a8[0x16-0x17] */</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> maxContentLightLevel; <span style="color:#75715e">/* 0x60 -&gt; local_a8[0x18-0x19] */</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> maxFrameAverageLightLevel; <span style="color:#75715e">/* 0x68 -&gt; local_a8[0x1a-0x1b] */</span>
+</span></span><span style="display:flex;"><span>    UINT32 disableLocalDimming; <span style="color:#75715e">/* 0x70 -&gt; local_a8[0x1c] */</span>
+</span></span><span style="display:flex;"><span>} ADLSourceContentAttributes;
+</span></span></code></pre></div><p>I am not sure what the <code>unk</code> parameter means, perhaps its a type to a union of some sort? AGS always sets unk to <code>2</code>, so I check for that within my <code>ADL2_Display_SourceContentAttribute_Set</code> implementation.</p>
+<p>Unfortunately, DXVK does not support setting the HDR state per output through <code>IDXGIVkInteropFactory1::SetGlobalHDRState</code>, nor does it support all the possible combinations of <code>tf</code> and <code>colorspace</code>. Therefore, this function cannot be implemented accurately on top of DXVK. However, the colorsace and transfer function combinations that AGS uses are rather limited so I chose to only support those ones and print a <code>FIXME</code> for other combinations.</p>
 <h2 id="where-is-proton-em-11">Where is Proton-EM 11?</h2>
 <p>Initially, I didn&rsquo;t really care much about the stability of Proton-EM releases, since it was always a project about learning and development. However, over time my standards for myself got higher and higher to the point where I don&rsquo;t want to release something unless it&rsquo;s perfect. Therefore, the time between releases grew due to my workload in university, and my personal standards for code are higher than ever before.</p>
 <p>Since I let other projects like Proton-CachyOS/Proton-GE take my code (as the GPL allows), I don&rsquo;t need to make a release for my improvements to make it into your hands. This has been what was happening for the last handful of months as I didn&rsquo;t have the time to maintain Proton (or even write Wine patches) because of how diabolical my university schedule was<sup id="fnref:5"><a href="#fn:5" class="footnote-ref" role="doc-noteref">5</a></sup>.</p>

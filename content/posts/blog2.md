@@ -157,7 +157,7 @@ Here are a few images/videos of games and apps running on various revisions of t
     {{< carousel-image src="/images/BTD6_wayland.png" alt="BTD6 on winewayland (May 2025)" caption="BTD6 was the first game I ran on Proton-EM's winewayland (May 2025)" >}}
     {{< carousel-image src="/images/halo_wayland.png" alt="Halo Infinite on winewayland (May 2025)" >}}
     {{< carousel-image src="/images/eternal_wayland.png" alt="Doom Eternal with HDR on winewayland (July 2025)" >}}
-    {{< carousel-video src="/videos/deadkeys_wayland.webm" caption="Deadkeys working on winewayland for the first time (October 2025)" >}}
+    {{< carousel-video src="/videos/deadkeys_wayland.webm" caption="Dead keys working on winewayland for the first time (October 2025)" >}}
     {{< carousel-video src="/videos/persona5_minimize_wayland.webm" caption="Window Focus tracking on winewayland with Persona 5 Royal (March 2026)" >}}
     {{< carousel-video src="/videos/fullscreen_modeset.webm" caption="Improved emulated fullscreen support on winewayland (July 2026)" >}}
     {{< carousel-video src="/videos/dnspy_composition.webm" caption="OpenGL + GDI composition on winewayland (August 2026)" >}}
@@ -245,15 +245,48 @@ field_0x170 (0x11):
 
 Note: The version from 2024 was missing a few methods, which were added in my reworked version in 2026, shown above.
 
-Each interface is identified using an integer. For example, the UAV Overlap interface, `field_0x160`, has the id `0xf`. Then, an application gets a reference to an extension interface using `AmdDxExt::GetExtInterface` and passing in the appropriate ID.
+Each interface is identified using an integer. For example, the UAV Overlap interface, `field_0x160`, has the id `0xf`. Then, an application gets a reference to an extension interface using `AmdDxExt::GetExtInterface` and passing in the appropriate ID. 
 
-By 2024, I had something working in several games (without HDR) but the code wasn't good and it had a few issues. Then, for reasons I don't remember, I stopped working on reverse engineering it... maybe I found better things to do. 
+By 2024, Some games, like `Star Wars Jedi: Fallen Order`, were able to use AMD's D3D11 extensions with my implementation, and I verified that the calls to the extension API (e.g `SetDepthBounds` in `field_0x168` above) were working.
 
-By 2026, Paul Gofman had written a much improved version of `atiadlxx`, which solved a lot of the issues I had in my original version, so I decided to give it another try. After implementing a few functions within `atiadlxx`, fixing [a use after realloc bug](https://github.com/BananaWorks07/wine-valve/commit/78a809875fd1b744930b1047b02602669053b6b8) (I hope this gets fixed upstream at some point...), and finishing up the `atidxx64` implementation, I finally got a UE4 DX11 game working with HDR through statically linked AGS in July 2026.  
+In 2026, Paul Gofman had written a much improved version of `atiadlxx`, which solved a lot of the issues I had in my original version, so I decided to give it another try. After implementing a few functions within `atiadlxx`, fixing [a use after realloc bug](https://github.com/BananaWorks07/wine-valve/commit/78a809875fd1b744930b1047b02602669053b6b8) (I hope this gets fixed upstream at some point...), and finishing up the `atidxx64` implementation, I finally got `GRIP` (a UE4 DX11 game) working with HDR enabled through statically linked AGS in July 2026.  
 
 ![GRIP working with HDR](/images/GRIP_HDR.png)
 
-Other games, like Star Wars Jedi: Fallen Order, are also able to use AMD's D3D11 extensions with this implementation, but I haven't measured if there is a performance benefit yet.
+The colorspace was set through AGS, where AGS updates the colorspace per output using the undocumented `ADL2_Display_SourceContentAttribute_Set` (`atiadlxx.dll`). I determined the function signature was
+```c
+int CDECL ADL2_Display_SourceContentAttribute_Set(ADL_CONTEXT_HANDLE ptr, int adapter_index, int display_index,
+                                                  ADLSourceContentAttributes *attributes)
+```
+Initially, determing what data was stored in the `ADLSourceContentAttributes` structure seemed a bit tricky. However, the AGS metadata structure was documented, so it was rather easy to fill in the ADL2 one. 
+
+```c
+/* undocumented structure */
+typedef struct
+{
+    UINT32 unk; /* 0x0: AGS sets this to 2 */
+    UINT32 tf; /* 0x4: transfer function ADL_TF_* */
+    UINT32 colorspace; /* 0x8: ADL_CS_* */
+    UINT32 reserved; /* 0xc: (padding) */
+    double chromaticityGreenX; /* 0x10 -> local_a8[4-5] (local_a8 is uint*) */
+    double chromaticityGreenY; /* 0x18 -> local_a8[6-7] */
+    double chromaticityBlueX; /* 0x20 -> local_a8[8-9] */
+    double chromaticityBlueY; /* 0x28 -> local_a8[10-0xb] */
+    double chromaticityRedX; /* 0x30 -> local_a8[0xc-0xd] */
+    double chromaticityRedY; /* 0x38 -> local_a8[0xe-0xf] */
+    double chromaticityWhiteX; /* 0x40 -> local_a8[0x10-0x11] */
+    double chromaticityWhiteY; /* 0x48 -> local_a8[0x12-0x13] */
+    double minLuminance; /* 0x50 -> local_a8[0x14-0x15] */
+    double maxLuminance; /* 0x58 -> local_a8[0x16-0x17] */
+    double maxContentLightLevel; /* 0x60 -> local_a8[0x18-0x19] */
+    double maxFrameAverageLightLevel; /* 0x68 -> local_a8[0x1a-0x1b] */
+    UINT32 disableLocalDimming; /* 0x70 -> local_a8[0x1c] */
+} ADLSourceContentAttributes;
+```
+
+I am not sure what the `unk` parameter means, perhaps its a type to a union of some sort? AGS always sets unk to `2`, so I check for that within my `ADL2_Display_SourceContentAttribute_Set` implementation. 
+
+Unfortunately, DXVK does not support setting the HDR state per output through `IDXGIVkInteropFactory1::SetGlobalHDRState`, nor does it support all the possible combinations of `tf` and `colorspace`. Therefore, this function cannot be implemented accurately on top of DXVK. However, the colorsace and transfer function combinations that AGS uses are rather limited so I chose to only support those ones and print a `FIXME` for other combinations.
 
 ## Where is Proton-EM 11?
 
