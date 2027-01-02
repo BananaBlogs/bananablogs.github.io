@@ -286,7 +286,9 @@ typedef struct
 
 I am not sure what the `unk` parameter means, perhaps its a type to a union of some sort? AGS always sets unk to `2`, so I check for that within my `ADL2_Display_SourceContentAttribute_Set` implementation. 
 
-Unfortunately, DXVK does not support setting the HDR state per output through `IDXGIVkInteropFactory1::SetGlobalHDRState`, nor does it support all the possible combinations of `tf` and `colorspace`. Therefore, this function cannot be implemented accurately on top of DXVK. However, the colorsace and transfer function combinations that AGS uses are rather limited so I chose to only support those ones and print a `FIXME` for other combinations.
+Unfortunately, DXVK does not support setting the HDR state per output through `IDXGIVkInteropFactory1::SetGlobalHDRState`, nor does it support all the possible combinations of `tf` and `colorspace`. This meant the function cannot be implemented accurately on top of DXVK.
+
+However, the colorsace and transfer function combinations that AGS supported were limited to essentially only the ones the DXVK interface supported. So, I made any other combinations print a `FIXME` in case they are used by some program I haven't seen before.
 
 ## Where is Proton-EM 11?
 
