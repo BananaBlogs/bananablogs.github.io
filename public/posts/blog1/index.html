@@ -8,21 +8,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="author" content="Etaash Mathamsetty" />
     <meta name="description" content="" />
-    <link rel="stylesheet" href="/css/main.min.0feb8dccc6288d43c897ed4b549e2c7f02154ecba6b3e31f3f71a83fa49729b4.css" />
+    <link rel="stylesheet" href="/css/main.min.51e3e03d183f0fcf8d27c58d7687d121a2f8dfdecb9d7bf18ba0c2cd785ab2ce.css" />
     
 
     
     
 	<meta name="twitter:card" content="summary">
 	<meta name="twitter:title" content="Server-Side Decorations and winewayland">
-	<meta name="twitter:description" content="Part 0: Background Windows and Wayland are quite different. For the purposes of server side decorations I will introduce some Windows terminology in the following diagram of this example window. For the purposes of an example it is a “normal” window with WS_OVERLAPPEDWINDOW | WS_VISIBLE style, this style includes WS_CAPTION which is how we know that the window has a titlebar.
-If we assume that this window is 400x300 including its non-client area then the window rects in wine could look like the following:">
+	<meta name="twitter:description" content="Part 0: Backgroundlink Windows and Wayland are quite different. For the purposes of server side decorations I will introduce some Windows terminology in the following diagram of this example window. For the purposes of an example it is a “normal” window with WS_OVERLAPPEDWINDOW | WS_VISIBLE style, this style includes WS_CAPTION which is how we know that the window has a titlebar.">
 
     <meta property="og:url" content="http://localhost:1313/posts/blog1/">
 	<meta property="og:site_name" content="Blogs">
 	<meta property="og:title" content="Server-Side Decorations and winewayland">
-	<meta property="og:description" content="Part 0: Background Windows and Wayland are quite different. For the purposes of server side decorations I will introduce some Windows terminology in the following diagram of this example window. For the purposes of an example it is a “normal” window with WS_OVERLAPPEDWINDOW | WS_VISIBLE style, this style includes WS_CAPTION which is how we know that the window has a titlebar.
-If we assume that this window is 400x300 including its non-client area then the window rects in wine could look like the following:">
+	<meta property="og:description" content="Part 0: Backgroundlink Windows and Wayland are quite different. For the purposes of server side decorations I will introduce some Windows terminology in the following diagram of this example window. For the purposes of an example it is a “normal” window with WS_OVERLAPPEDWINDOW | WS_VISIBLE style, this style includes WS_CAPTION which is how we know that the window has a titlebar.">
 	<meta property="og:locale" content="en_us">
 	<meta property="og:type" content="article">
 		<meta property="article:section" content="posts">
@@ -67,8 +65,7 @@ If we assume that this window is 400x300 including its non-client area then the 
       </div>
     </header>
     <div class="post-content">
-      <h2 id="part-0-background">Part 0: Background</h2>
-<p>Windows and Wayland are quite different. For the purposes of server side decorations I will introduce some Windows terminology in the following diagram of this example window. For the purposes of an example it is a &ldquo;normal&rdquo; window with <code>WS_OVERLAPPEDWINDOW | WS_VISIBLE</code> style, this style includes <code>WS_CAPTION</code> which is how we know that the window has a titlebar.</p>
+      <h2 id="part-0-background">Part 0: Background<a class="heading-link" href="#part-0-background" aria-label="Link to this heading"><svg class="icon icon-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><title>link</title><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2><p>Windows and Wayland are quite different. For the purposes of server side decorations I will introduce some Windows terminology in the following diagram of this example window. For the purposes of an example it is a &ldquo;normal&rdquo; window with <code>WS_OVERLAPPEDWINDOW | WS_VISIBLE</code> style, this style includes <code>WS_CAPTION</code> which is how we know that the window has a titlebar.</p>
 <p><img src="/images/non-client-example.svg" alt="diagram0a"></p>
 <p>If we assume that this window is <code>400x300</code> including its non-client area then the window rects in wine could look like the following:</p>
 <p>With <strong>client side decorations (CSD)</strong>:</p>
@@ -81,8 +78,7 @@ visible: <code>(0,0)-(400,300)</code></p>
 client: <code>(3,23)-(397,297)</code><br>
 visible: <code>(3,23)-(397,297)</code></p>
 <p>In general I will use the term &ldquo;window&rdquo; to refer to a window from the windows POV, and I will use the word &ldquo;surface&rdquo; to represent a <code>wl_surface</code> + associated baggage (the Wayland POV). Note that the final approach to how these features work in some future version of upstream wine may be different than how I have presented them in this blog post.</p>
-<h2 id="part-1-its-impossible">Part 1: It&rsquo;s Impossible</h2>
-<p>This is what my thinking was originally, lets go through why I thought this was the case.</p>
+<h2 id="part-1-its-impossible">Part 1: It&rsquo;s Impossible<a class="heading-link" href="#part-1-its-impossible" aria-label="Link to this heading"><svg class="icon icon-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><title>link</title><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2><p>This is what my thinking was originally, lets go through why I thought this was the case.</p>
 <p>The <code>zxdg_toplevel_decoration_v1</code> protocol version 1 states (only version 1 existed at the time):</p>
 <blockquote>
 <p>For objects of version 1, creating an <code>xdg_toplevel_decoration</code> from an <code>xdg_toplevel</code> which has a buffer attached or committed is a client error, and any attempts by a client to attach or manipulate a buffer prior to the first <code>xdg_toplevel_decoration.configure</code> event must also be treated as errors.</p>
@@ -119,8 +115,7 @@ flowchart TD
 
 <p>win32u&rsquo;s <code>pGetWindowStyleMasks</code> call is what tells win32u if the visible rect should include the client side decorations or not. If the app changes its window style (which it is free to do) we are unable to accomodate it without recreating the toplevel since <code>zxdg_toplevel_decoration_v1::set_mode</code> doesn&rsquo;t work for us as described above.</p>
 <p>This was the primary reason that I was deterred from looking further into the server-side decorations situation at the time.</p>
-<h2 id="part-2-a-new-hope">Part 2: A New Hope</h2>
-<p>One day I saw this amazing piece of news:</p>
+<h2 id="part-2-a-new-hope">Part 2: A New Hope<a class="heading-link" href="#part-2-a-new-hope" aria-label="Link to this heading"><svg class="icon icon-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><title>link</title><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2><p>One day I saw this amazing piece of news:</p>
 <blockquote>
 <p>For objects of version 2 or newer, creating an <code>xdg_toplevel_decoration</code> from an <code>xdg_toplevel</code> which has a buffer attached or committed is allowed. The initial decoration mode of the surface if a buffer is already attached depends on whether a <code>xdg_toplevel_decoration</code> object has been associated with the surface or not prior to this request.</p>
 </blockquote>
@@ -163,8 +158,7 @@ flowchart TD
 <p>I don&rsquo;t know about you but I certainly don&rsquo;t think Windows works that way, so who knows how many issues that will cause with Windows apps. And who knows how many Wayland compositors work properly&hellip;</p>
 <p>TLDR: Assuming client decorated would be spec complaint but would cause issues in the most common case that the compositor does respect our server-side decorated preference.</p>
 <p>Clearly if we guess wrong the consequences are bad, so why don&rsquo;t we try to guess the more likely option: we will be server side decorated. Like the above method, we can support this in a spec-complaint way. However, it could lead to the same issue as above but in reverse: the window would be too large and we would be shrinking it. This option is the one I went with, and it seems to work well with most compositors since they do respect our server-side decorations preference! (AKA: nobody has complained yet)</p>
-<h2 id="part-3-xdg_popup-says-hello">Part 3: <code>xdg_popup</code> Says Hello</h2>
-<p>Yeah so you would think after all that trouble it would work, but it turns out we have some regressions.</p>
+<h2 id="part-3-xdg_popup-says-hello">Part 3: <code>xdg_popup</code> Says Hello<a class="heading-link" href="#part-3-xdg_popup-says-hello" aria-label="Link to this heading"><svg class="icon icon-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><title>link</title><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2><p>Yeah so you would think after all that trouble it would work, but it turns out we have some regressions.</p>
 <p><img src="/images/clipping.png" alt="clipping"></p>
 <p>That looks very much like a KWin bug&hellip; seems like it can&rsquo;t handle a subsurface going out of window geometry bounds. Let&rsquo;s ask Xaver Hugl just to be sure!</p>
 <blockquote>
@@ -219,8 +213,7 @@ I believe the idea of unmanaged vs managed originates from winex11, and was also
 <p>Specify the surface position offset relative to the position of the anchor on the anchor rectangle and the anchor on the surface. For example if the anchor of the anchor rectangle is at (x, y), the surface has the gravity bottom|right, and the offset is (ox, oy), the calculated surface position will be (x + ox, y + oy). The offset position of the surface is the one used for constraint testing. See set_constraint_adjustment.</p>
 </blockquote>
 <p>For now, I have decided to not sync the wayland position with the windows one since I am not sure if we can assume that the popup won&rsquo;t be moved from where we want it. It would be nice if it was spelled out more clearly for us noobs to understand :)</p>
-<h2 id="part-4-bugs-conclusions-profit">Part 4: Bugs, Conclusions, Profit</h2>
-<p><strong>TODO: Talk about the bug with ack_configure handling and the other bug with smithbox</strong></p>
+<h2 id="part-4-bugs-conclusions-profit">Part 4: Bugs, Conclusions, Profit<a class="heading-link" href="#part-4-bugs-conclusions-profit" aria-label="Link to this heading"><svg class="icon icon-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><title>link</title><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2><p><strong>TODO: Talk about the bug with ack_configure handling and the other bug with smithbox</strong></p>
 <p>Wine has had an extremely annoying bug with <code>winex11.drv</code> where on some CEF applications the SSD&rsquo;s would cut off a window&rsquo;s CSD, leading to black portion of windows on <code>winex11.drv</code><sup id="fnref:2"><a href="#fn:2" class="footnote-ref" role="doc-noteref">2</a></sup>. <code>winewayland.drv</code> ended up having problems too, where the client surface would overlap the host titlebar, which causes different issues. The logic in Wine for enabling SSDs had seemed pretty flawless, but the <code>winewayland.drv</code> implementation is what finally made me understand what the issue was since it gave a very clear visual on exactly what was happening.</p>
 <p>Here is how the ZZZ launcher looked under <code>winex11.drv</code> before this issue was fixed</p>
 <p><img src="/images/broken_hyp.png" alt="Broken ZZZ Launcher"></p>

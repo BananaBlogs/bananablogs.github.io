@@ -1,0 +1,5 @@
+{{- if eq .Level 2 -}}
+<h{{ .Level }} id="{{ .Anchor }}">{{ .Text }}<a class="heading-link" href="#{{ .Anchor }}" aria-label="Link to this heading">{{ partial "icon.html" (dict "ctx" . "name" "link") }}</a></h{{ .Level }}>
+{{- else -}}
+<h{{ .Level }} id="{{ .Anchor }}">{{ .Text }}</h{{ .Level }}>
+{{- end -}}
