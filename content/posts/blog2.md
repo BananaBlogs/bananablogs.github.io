@@ -164,7 +164,9 @@ Here are a few images/videos of games and apps running on various revisions of t
     {{< carousel-video src="/videos/ani_cursor_wayland.webm" caption="Animated cursors on winewayland (November 2026)" >}}
 {{< /carousel >}}
 
-With the improvements, I still don't think winewayland can ever really replace winex11. There are still a lot of issues that likely can never get resolved without some sort of absolute window positioning protocol for example. However, with the direction the Linux desktop is headed someone needs to think about a world without X11 and I hope that my work, even if it doesn't make it upstream, shows that it is at least somewhat feasible to make a *good* Wayland backend for Wine. 
+With the improvements, I still don't think winewayland can ever really replace winex11. There are still a lot of issues that likely can never get resolved without some sort of absolute window positioning protocol for example. However, with the direction the Linux desktop is headed someone needs to think about a world without X11.
+
+I hope that my work, even if it doesn't make it upstream, shows that it is at least somewhat feasible to make a *good* Wayland backend for Wine. 
 
 ### Automatic HDR
 
@@ -247,7 +249,7 @@ Note: The version from 2024 was missing a few methods, which were added in my re
 
 Each interface is identified using an integer. For example, the UAV Overlap interface, `field_0x160`, has the id `0xf`. Then, an application gets a reference to an extension interface using `AmdDxExt::GetExtInterface` and passing in the appropriate ID. 
 
-By 2024, Some games, like `Star Wars Jedi: Fallen Order`, were able to use AMD's D3D11 extensions with my implementation, and I verified that the calls to the extension API (e.g `SetDepthBounds` in `field_0x168` above) were working.
+By 2024, Some games, like `Star Wars Jedi: Fallen Order`, were able to use AMD's D3D11 extensions through AGS with my implementation. However, a lot of the code was in rough shape due to missing information and it was getting harder and harder to make progress so I worked on other things for the time being.
 
 In 2026, Paul Gofman had created a much better implementation of `atiadlxx` for Proton, so I decided to try again with his `atiadlxx` as my starting point.
 

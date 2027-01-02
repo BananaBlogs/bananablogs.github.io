@@ -4,7 +4,7 @@
     <title>Proton-EM: Building upon Proton, and Giving Back // Blogs</title>
     <link rel="shortcut icon" href="/favicon.png" />
     <meta charset="utf-8" />
-    <meta name="generator" content="Hugo 0.172.0">
+    <meta name="generator" content="Hugo 0.173.2">
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="author" content="Etaash Mathamsetty" />
     <meta name="description" content="How Proton-EM helped bring FSR 4 to Proton Experimental, improved winewayland, and enabled anti-cheat compatibility in Proton-GE, Proton-CachyOS, and DW-Proton." />
@@ -80,39 +80,39 @@
 <h3 id="my-solution">My Solution</h3><p>Back when FSR 4.0.2 was released, its entire source code was mistakenly put on GitHub, including the headers for the <code>amdxc64</code> interfaces I needed to implement for it. At the time I had no idea that those headers weren&rsquo;t meant to be released (since an older version of them is already public), so I took them and modified them to be in the form of an <code>.idl</code> that is typically used to define <code>IUnknown</code> interfaces with Wine. After updating my prior work to use the new interfaces, I added a stub for the <code>IAmdExtD3DDevice8</code> interface required to make FSR 4.0.2 function with Proton.</p>
 <p><code>IAmdExtD3DDevice8::GetWaveMatrixProperties</code> allows the calling application (in our case the FSR 4 provider) to check if a certain type of WMMA is supported. For FSR 4 FP8, it checks if A (FP8), B (FP8), C (FP32), result (FP32) is supported on the current GPU<sup id="fnref:1"><a href="#fn:1" class="footnote-ref" role="doc-noteref">1</a></sup>. In Wine, I implement this check using the vkd3d-proton interface <code>ID3D12DeviceExt3</code> which allows us to query if FP8 WMMA is supported by the hardware using the <code>D3D12_AGS_EXTENSION_WMMA_FP8_NATIVE</code> enum.</p>
 <p>Unfortunately, the MLFG driver side upgrade required a bit more work because AMD implemented MLFG upgrades using <code>UpdateFfxApiProviderEx</code> (in <code>amdxcffx64.dll</code>) which had a new parameter that pointed to some unknown data. Since <code>amdxcffx64.dll</code> is an internal DLL it has no headers or documentation, I had to figure out what this parameter was:</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-c" data-lang="c"><span style="display:flex;"><span><span style="color:#66d9ef">struct</span> unk_data {
-</span></span><span style="display:flex;"><span>    <span style="color:#75715e">/* if unk[2] = 1 then MLFG is enabled
-</span></span></span><span style="display:flex;"><span><span style="color:#75715e">     * unk[0] = 1 required for FSR 4 to work at all */</span>
-</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">int</span> unk[<span style="color:#ae81ff">4</span>];
-</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">struct</span> unk_data <span style="color:#f92672">*</span>next;
-</span></span><span style="display:flex;"><span>};
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;tab-size:4;-webkit-text-size-adjust:none"><code class="language-c" data-lang="c"><span style="display:flex"><span><span style="color:#66d9ef">struct</span> unk_data {
+</span></span><span style="display:flex"><span>    <span style="color:#75715e">/* if unk[2] = 1 then MLFG is enabled
+</span></span></span><span style="display:flex"><span><span style="color:#75715e">     * unk[0] = 1 required for FSR 4 to work at all */</span>
+</span></span><span style="display:flex"><span>    <span style="color:#66d9ef">int</span> unk[<span style="color:#ae81ff">4</span>];
+</span></span><span style="display:flex"><span>    <span style="color:#66d9ef">struct</span> unk_data <span style="color:#f92672">*</span>next;
+</span></span><span style="display:flex"><span>};
 </span></span></code></pre></div><p>You might be wondering, what the other values of <code>unk[]</code> could mean? I have no idea, they aren&rsquo;t used as of whenever I reverse engineered that struct. I also have no idea why there is a next pointer. Anyways, with the new code set up to call <code>UpdateFfxApiProviderEx</code> MLFG basically just worked after some updates to <code>vkd3d-proton</code>. Amazing!</p>
 <p>The next major change to my FSR 4 implementation happened when FSR 4.1.1 released, or more like a month before it released. For the first time I had a bit of a head start, since I got my hands on the FSR 4.1.1 provider a month early. With FSR 4.1.1, AMD created an INT8 quantization of their upscaling model for use with RDNA 3 discrete GPUs. However, there is nothing really RDNA 3 (discrete GPU) specific about it, and it could work on any GPU<sup id="fnref:2"><a href="#fn:2" class="footnote-ref" role="doc-noteref">2</a></sup>. Therefore, AMD added some code into <code>amdxcffx64.dll</code> to ensure that nobody could run it on integrated RDNA 3 GPUs or any other brand/generation GPUs in general.</p>
 <p>The check that we care about was implemented using <code>D3DKMTQueryAdapterInfo</code> with type <code>KMTQAITYPE_UMDRIVERPRIVATE</code>. The AMD graphics driver exposes two different chunks of private data, one that is <code>0x260</code> bytes large and another that is <code>0x4360</code> bytes. The caller selects which one using the <code>PrivateDriverDataSize</code> parameter of <code>D3DKMT_QUERYADAPTERINFO</code>. Originally, I went with implementing the <code>0x260</code> bytes version but due to what seems like a bug in native <code>amd_ags_x64.dll</code> (reading uninitialized memory), I ended up implementing the size <code>0x4360</code> private data. The contents of this data are entirely unknown, so I made some educated guesses based on the code within the <code>amdxcffx64.dll</code>.</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-c" data-lang="c"><span style="display:flex;"><span><span style="color:#66d9ef">typedef</span> <span style="color:#66d9ef">struct</span>
-</span></span><span style="display:flex;"><span>{
-</span></span><span style="display:flex;"><span>    <span style="color:#75715e">/* 0x960 size */</span>
-</span></span><span style="display:flex;"><span>    UINT32 reserved1[<span style="color:#ae81ff">2</span>]; <span style="color:#75715e">/* 0 */</span>
-</span></span><span style="display:flex;"><span>    UINT32 numInfo; <span style="color:#75715e">/* 8 */</span>
-</span></span><span style="display:flex;"><span>    USHORT vendorID; <span style="color:#75715e">/* c */</span>
-</span></span><span style="display:flex;"><span>    BYTE reserved2[<span style="color:#ae81ff">6</span>]; <span style="color:#75715e">/* 0xE */</span>
-</span></span><span style="display:flex;"><span>    USHORT deviceID; <span style="color:#75715e">/* x14 */</span>
-</span></span><span style="display:flex;"><span>    BYTE reserved3[<span style="color:#ae81ff">0x94a</span>];
-</span></span><span style="display:flex;"><span>    <span style="color:#75715e">/* 0x3a00 size */</span>
-</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">struct</span>
-</span></span><span style="display:flex;"><span>    {
-</span></span><span style="display:flex;"><span>        BYTE reserved1[<span style="color:#ae81ff">0x894</span>]; <span style="color:#75715e">/* 0x0 */</span>
-</span></span><span style="display:flex;"><span>        UINT32 pciInfo; <span style="color:#75715e">/* U32 @ 0x894: bus number + function number + deviceNumber */</span>
-</span></span><span style="display:flex;"><span>        BYTE reserved2[<span style="color:#ae81ff">0x16c</span>]; <span style="color:#75715e">/* 0x898 */</span>
-</span></span><span style="display:flex;"><span>        UINT32 adapterFamily;  <span style="color:#75715e">/* U32 @ 0xa04: adapter family */</span>
-</span></span><span style="display:flex;"><span>        UINT32 adapterRevision; <span style="color:#75715e">/* U32 @ 0xa08: which GPU/APU it is in that family */</span>
-</span></span><span style="display:flex;"><span>        BYTE reserved3[<span style="color:#ae81ff">0x238</span>]; <span style="color:#75715e">/* 0xa0c */</span>
-</span></span><span style="display:flex;"><span>        UINT32 unkFeature; <span style="color:#75715e">/* U32 @ 0xc44: LSB needs to be set to 1 for RDNA */</span>
-</span></span><span style="display:flex;"><span>        UINT32 unkROP1; <span style="color:#75715e">/* U32 @ 0xc48: numROPs = unkROP1 * unkROP2 * 4 */</span>
-</span></span><span style="display:flex;"><span>        UINT32 unkROP2; <span style="color:#75715e">/* U32 @ 0xc4c */</span>
-</span></span><span style="display:flex;"><span>        BYTE reserved4[<span style="color:#ae81ff">0x2DB0</span>]; <span style="color:#75715e">/* If reporting GCN architecture, there is some fields in this reserved block */</span>
-</span></span><span style="display:flex;"><span>    } info[<span style="color:#ae81ff">1</span>];
-</span></span><span style="display:flex;"><span>} AMDLargeDriverPrivate;
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;tab-size:4;-webkit-text-size-adjust:none"><code class="language-c" data-lang="c"><span style="display:flex"><span><span style="color:#66d9ef">typedef</span> <span style="color:#66d9ef">struct</span>
+</span></span><span style="display:flex"><span>{
+</span></span><span style="display:flex"><span>    <span style="color:#75715e">/* 0x960 size */</span>
+</span></span><span style="display:flex"><span>    UINT32 reserved1[<span style="color:#ae81ff">2</span>]; <span style="color:#75715e">/* 0 */</span>
+</span></span><span style="display:flex"><span>    UINT32 numInfo; <span style="color:#75715e">/* 8 */</span>
+</span></span><span style="display:flex"><span>    USHORT vendorID; <span style="color:#75715e">/* c */</span>
+</span></span><span style="display:flex"><span>    BYTE reserved2[<span style="color:#ae81ff">6</span>]; <span style="color:#75715e">/* 0xE */</span>
+</span></span><span style="display:flex"><span>    USHORT deviceID; <span style="color:#75715e">/* x14 */</span>
+</span></span><span style="display:flex"><span>    BYTE reserved3[<span style="color:#ae81ff">0x94a</span>];
+</span></span><span style="display:flex"><span>    <span style="color:#75715e">/* 0x3a00 size */</span>
+</span></span><span style="display:flex"><span>    <span style="color:#66d9ef">struct</span>
+</span></span><span style="display:flex"><span>    {
+</span></span><span style="display:flex"><span>        BYTE reserved1[<span style="color:#ae81ff">0x894</span>]; <span style="color:#75715e">/* 0x0 */</span>
+</span></span><span style="display:flex"><span>        UINT32 pciInfo; <span style="color:#75715e">/* U32 @ 0x894: bus number + function number + deviceNumber */</span>
+</span></span><span style="display:flex"><span>        BYTE reserved2[<span style="color:#ae81ff">0x16c</span>]; <span style="color:#75715e">/* 0x898 */</span>
+</span></span><span style="display:flex"><span>        UINT32 adapterFamily;  <span style="color:#75715e">/* U32 @ 0xa04: adapter family */</span>
+</span></span><span style="display:flex"><span>        UINT32 adapterRevision; <span style="color:#75715e">/* U32 @ 0xa08: which GPU/APU it is in that family */</span>
+</span></span><span style="display:flex"><span>        BYTE reserved3[<span style="color:#ae81ff">0x238</span>]; <span style="color:#75715e">/* 0xa0c */</span>
+</span></span><span style="display:flex"><span>        UINT32 unkFeature; <span style="color:#75715e">/* U32 @ 0xc44: LSB needs to be set to 1 for RDNA */</span>
+</span></span><span style="display:flex"><span>        UINT32 unkROP1; <span style="color:#75715e">/* U32 @ 0xc48: numROPs = unkROP1 * unkROP2 * 4 */</span>
+</span></span><span style="display:flex"><span>        UINT32 unkROP2; <span style="color:#75715e">/* U32 @ 0xc4c */</span>
+</span></span><span style="display:flex"><span>        BYTE reserved4[<span style="color:#ae81ff">0x2DB0</span>]; <span style="color:#75715e">/* If reporting GCN architecture, there is some fields in this reserved block */</span>
+</span></span><span style="display:flex"><span>    } info[<span style="color:#ae81ff">1</span>];
+</span></span><span style="display:flex"><span>} AMDLargeDriverPrivate;
 </span></span></code></pre></div><p>This is still not a correct structure, nor is it finished by any means. For example, I believe that some data within this structure is arranged as arrays of 4 elements for whatever reason (e.g <code>vendorID</code>/<code>deviceID</code>). Regardless, what is important for us is the <code>adapterFamily</code> field. The FSR 4.1.1 <code>amdxcffx64.dll</code> checks for the RDNA 4 family (<code>0x98</code>) for FSR 4 FP8, for RDNA 3/FSR 4 INT8 it checks for family <code>0x91</code>, and all other GPU families are just outright rejected. Now, we just need a way of detecting RDNA 4 and RDNA 3 support from the Wine side, so that we can supply the correct <code>adapterFamily</code>.</p>
 <p>RDNA 4 can be detected on RADV through checking if <code>VK_EXT_shader_float8</code> is supported. Now the neat part, remember what I said before about the INT8 quantized model working on any GPU? There actually shouldn&rsquo;t be <a href="https://gpuopen.com/learn/wmma_on_rdna3/" target="_blank" rel="noopener noreferrer">much of a difference</a> in INT8 throughput on RDNA 3 vs RDNA 2. Therefore, we can just pretend to be RDNA 3 even when on RDNA 2, and run FSR 4.1.1 out of the box on RDNA 2. This is exactly what I opted to do by simply checking if the GPU supports <code>VK_KHR_fragment_shading_rate</code> (VRS).</p>
 <p>With this, I got FSR 4 working on RDNA 2 within GTA 5 on June 15th 2026:</p>
@@ -147,24 +147,24 @@
 </ol>
 <p>And there were a whole lot more issues than just this by the way&hellip;</p>
 <p>The only reason any of this was solved was because initially I thought &ldquo;Surely, this is the last issue&rdquo; and was proven wrong time and time again. At some point, I had effectively become the maintainer of the driver because I had already spent so much time debugging and rewriting code just to resolve these issues. This was made even worse by the fact that Alexandros Frantzis, the original creator of the winewayland driver, hasn&rsquo;t been active upstream as of writing. Just for context on how much was changed, I sometimes look at <code>git diff --stat</code> and every time it just gets more unhinged:</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-txt" data-lang="txt"><span style="display:flex;"><span> $ git diff --stat 7a5ee78b5ba0593c3990a81b67407d6f7b6125af..HEAD -- dlls/winewayland.drv/*.c
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span> dlls/winewayland.drv/display.c             |  277 +++++++++++------
-</span></span><span style="display:flex;"><span> dlls/winewayland.drv/dllmain.c             |    6 +
-</span></span><span style="display:flex;"><span> dlls/winewayland.drv/opengl.c              |   44 ++-
-</span></span><span style="display:flex;"><span> dlls/winewayland.drv/vulkan.c              |   90 +++++-
-</span></span><span style="display:flex;"><span> dlls/winewayland.drv/wayland.c             |  242 +++++++++++++--
-</span></span><span style="display:flex;"><span> dlls/winewayland.drv/wayland_data_device.c |  165 ++++++-----
-</span></span><span style="display:flex;"><span> dlls/winewayland.drv/wayland_keyboard.c    |  346 ++++++++++++++++++----
-</span></span><span style="display:flex;"><span> dlls/winewayland.drv/wayland_output.c      |  433 +++++++++++++++++++++++++--
-</span></span><span style="display:flex;"><span> dlls/winewayland.drv/wayland_pointer.c     |  833 +++++++++++++++++++++++++++++++++++++++-------------
-</span></span><span style="display:flex;"><span> dlls/winewayland.drv/wayland_surface.c     | 1372 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------
-</span></span><span style="display:flex;"><span> dlls/winewayland.drv/wayland_text_input.c  |  115 ++++++--
-</span></span><span style="display:flex;"><span> dlls/winewayland.drv/wayland_touch.c       |  245 ++++++++++++++++
-</span></span><span style="display:flex;"><span> dlls/winewayland.drv/waylanddrv_main.c     |   47 ++-
-</span></span><span style="display:flex;"><span> dlls/winewayland.drv/window.c              |  506 +++++++++++++++++++++----------
-</span></span><span style="display:flex;"><span> dlls/winewayland.drv/window_surface.c      |   10 +
-</span></span><span style="display:flex;"><span> 15 files changed, 3800 insertions(+), 931 deletions(-)
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;tab-size:4;-webkit-text-size-adjust:none"><code class="language-txt" data-lang="txt"><span style="display:flex"><span> $ git diff --stat 7a5ee78b5ba0593c3990a81b67407d6f7b6125af..HEAD -- dlls/winewayland.drv/*.c
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span> dlls/winewayland.drv/display.c             |  277 +++++++++++------
+</span></span><span style="display:flex"><span> dlls/winewayland.drv/dllmain.c             |    6 +
+</span></span><span style="display:flex"><span> dlls/winewayland.drv/opengl.c              |   44 ++-
+</span></span><span style="display:flex"><span> dlls/winewayland.drv/vulkan.c              |   90 +++++-
+</span></span><span style="display:flex"><span> dlls/winewayland.drv/wayland.c             |  242 +++++++++++++--
+</span></span><span style="display:flex"><span> dlls/winewayland.drv/wayland_data_device.c |  165 ++++++-----
+</span></span><span style="display:flex"><span> dlls/winewayland.drv/wayland_keyboard.c    |  346 ++++++++++++++++++----
+</span></span><span style="display:flex"><span> dlls/winewayland.drv/wayland_output.c      |  433 +++++++++++++++++++++++++--
+</span></span><span style="display:flex"><span> dlls/winewayland.drv/wayland_pointer.c     |  833 +++++++++++++++++++++++++++++++++++++++-------------
+</span></span><span style="display:flex"><span> dlls/winewayland.drv/wayland_surface.c     | 1372 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------
+</span></span><span style="display:flex"><span> dlls/winewayland.drv/wayland_text_input.c  |  115 ++++++--
+</span></span><span style="display:flex"><span> dlls/winewayland.drv/wayland_touch.c       |  245 ++++++++++++++++
+</span></span><span style="display:flex"><span> dlls/winewayland.drv/waylanddrv_main.c     |   47 ++-
+</span></span><span style="display:flex"><span> dlls/winewayland.drv/window.c              |  506 +++++++++++++++++++++----------
+</span></span><span style="display:flex"><span> dlls/winewayland.drv/window_surface.c      |   10 +
+</span></span><span style="display:flex"><span> 15 files changed, 3800 insertions(+), 931 deletions(-)
 </span></span></code></pre></div><p>Even trying to figure out where to begin when it comes to upstreaming this code is a challenge since such a large amount of the original code is either missing features, had a bug, or was replaced due to other (often necessary) refactoring.</p>
 <p>Here are a few images/videos of games and apps running on various revisions of the Wayland driver from 2025-2026:</p>
 <div class="carousel" role="region" aria-roledescription="carousel" aria-label="Games on winewayland">
@@ -262,7 +262,8 @@
   </button>
 </div>
 
-<p>With the improvements, I still don&rsquo;t think winewayland can ever really replace winex11. There are still a lot of issues that likely can never get resolved without some sort of absolute window positioning protocol for example. However, with the direction the Linux desktop is headed someone needs to think about a world without X11 and I hope that my work, even if it doesn&rsquo;t make it upstream, shows that it is at least somewhat feasible to make a <em>good</em> Wayland backend for Wine.</p>
+<p>With the improvements, I still don&rsquo;t think winewayland can ever really replace winex11. There are still a lot of issues that likely can never get resolved without some sort of absolute window positioning protocol for example. However, with the direction the Linux desktop is headed someone needs to think about a world without X11.</p>
+<p>I hope that my work, even if it doesn&rsquo;t make it upstream, shows that it is at least somewhat feasible to make a <em>good</em> Wayland backend for Wine.</p>
 <h3 id="automatic-hdr">Automatic HDR</h3><p>After implementing some more neccessary bits for HDR (e.g emulation of CTA-861 HDR static metadata within EDID) within winewayland, I could detect support for HDR and expose it through <code>DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO</code> (support for this in Wine was introduced with <a href="https://gitlab.winehq.org/wine/wine/-/merge_requests/9556" target="_blank" rel="noopener noreferrer">this MR for winemac</a>). Using a small <a href="https://github.com/BananaWorks07/dxvk/commit/cb378cfa16ed9ee573fb2b923a7dcb020cd54440" target="_blank" rel="noopener noreferrer">patch to DXVK</a>, I tried it with a game in January 2026 before leaving for university, and it worked perfectly on AMD.</p>
 <p>However, the Nvidia driver was quite far behind at the time and didn&rsquo;t expose support for the <code>VK_COLOR_SPACE_HDR10_ST2084_EXT</code> and <code>VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT</code> that games use for HDR under Wayland. So I had to wait before I could release this. Two months later, in March 2026, the Nvidia 595 driver released with support for those under Wayland. I released <a href="https://github.com/BananaWorks07/Proton/releases#release-EM-10.0-35-HDRTEST" target="_blank" rel="noopener noreferrer">Proton-EM 10.0-35-HDRTEST</a> in response.</p>
 <p>The Nvidia 595 driver had another issue that caused games to crash due to missing HDR metadata santitization from <code>vkSetHDRMetadataEXT</code>, and this was finally fixed with the Nvidia 610 driver. Far too late since compositors had started to support <a href="https://wayland.app/protocols/color-management-v1#wp_color_manager_v1:request:create_windows_bt2100" target="_blank" rel="noopener noreferrer">windows_bt2100</a>.</p>
@@ -286,68 +287,68 @@
 <h2 id="the-amd-rabbit-hole">The AMD Rabbit Hole<a class="heading-link" href="#the-amd-rabbit-hole" aria-label="Link to this heading"><svg class="icon icon-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><title>link</title><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2><p>Back in late 2023, I had a silly idea to get the native (Windows) version of <code>amd_ags_x64.dll</code>, the AMD GPU Services (AGS) library, working under Linux, and maybe even get HDR working on UE4 D3D11 titles that way. This enables games that linked the AGS library statically to utilize the AGS library under Proton. I found that doing this would require a somewhat accurate implementation of the internal extension interfaces for a few DLLs: <code>atiadlxx.dll</code> (ADL2), <code>amdxc64.dll</code> (D3D12 driver), <code>atidxx64.dll</code> (D3D11 Driver).</p>
 <p>The <code>atidxx64</code> implementation was the most difficult to make, since none of the interfaces are documented except for <code>IAmdDxExtInterface</code> and <code>IAmdDxExt</code> (taken from <a href="https://github.com/GPUOpen-Tools/common_src_amddxext/blob/master/AmdDxExtApi.h" target="_blank" rel="noopener noreferrer">here</a>). This meant that most of the other interfaces had to be reverse engineered from the AGS DLL.</p>
 <p>To reach parity with the Proton AGS implementation, I reverse engineered the function tables of the depth bounds, UAV overlap, and multi draw indirect extensions. After some time in Ghidra working through <code>amd_ags_x64.dll</code> I got the following virtual function tables<sup id="fnref:4"><a href="#fn:4" class="footnote-ref" role="doc-noteref">4</a></sup>:</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-txt" data-lang="txt"><span style="display:flex;"><span>field_0x160 (0xf):
-</span></span><span style="display:flex;"><span>    0x0 = AddRef
-</span></span><span style="display:flex;"><span>    0x8 = Release
-</span></span><span style="display:flex;"><span>    0x10 = virtual destructor
-</span></span><span style="display:flex;"><span>    0x18 = BeginUAVOverlap
-</span></span><span style="display:flex;"><span>    0x20 = EndUAVOverlap
-</span></span><span style="display:flex;"><span>    0x28 = GetVersion (called on init, prob some kind of version getter)
-</span></span><span style="display:flex;"><span>    0x30 = BeginUAVOverlapCtx
-</span></span><span style="display:flex;"><span>    0x38 = EndUAVOverlapCtx
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span>field_0x168 (0xb):
-</span></span><span style="display:flex;"><span>    0x0 = AddRef
-</span></span><span style="display:flex;"><span>    0x8 = Release
-</span></span><span style="display:flex;"><span>    0x10 = virtual destructor
-</span></span><span style="display:flex;"><span>    0x18 = SetDepthBounds
-</span></span><span style="display:flex;"><span>    0x20 = GetVersion
-</span></span><span style="display:flex;"><span>    0x28 = SetDepthBoundsCtx
-</span></span><span style="display:flex;"><span>
-</span></span><span style="display:flex;"><span>field_0x170 (0x11):
-</span></span><span style="display:flex;"><span>    0x0 = AddRef
-</span></span><span style="display:flex;"><span>    0x8 = Release
-</span></span><span style="display:flex;"><span>    0x10 = virtual destructor
-</span></span><span style="display:flex;"><span>    0x18 = GetVersion
-</span></span><span style="display:flex;"><span>    0x20 = MultiDrawIndirect
-</span></span><span style="display:flex;"><span>    0x28 = MultiDrawIndexedIndirect
-</span></span><span style="display:flex;"><span>    0x30 = MultiDrawIndirectCount
-</span></span><span style="display:flex;"><span>    0x38 = MultiDrawIndexedIndirectCount
-</span></span><span style="display:flex;"><span>    0x40 = MultiDrawIndirectCtx
-</span></span><span style="display:flex;"><span>    0x48 = MultiDrawIndexedIndirectCtx
-</span></span><span style="display:flex;"><span>    0x50 = MultiDrawIndirectCountCtx
-</span></span><span style="display:flex;"><span>    0x58 = MultiDrawIndexedIndirectCountCtx
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;tab-size:4;-webkit-text-size-adjust:none"><code class="language-txt" data-lang="txt"><span style="display:flex"><span>field_0x160 (0xf):
+</span></span><span style="display:flex"><span>    0x0 = AddRef
+</span></span><span style="display:flex"><span>    0x8 = Release
+</span></span><span style="display:flex"><span>    0x10 = virtual destructor
+</span></span><span style="display:flex"><span>    0x18 = BeginUAVOverlap
+</span></span><span style="display:flex"><span>    0x20 = EndUAVOverlap
+</span></span><span style="display:flex"><span>    0x28 = GetVersion (called on init, prob some kind of version getter)
+</span></span><span style="display:flex"><span>    0x30 = BeginUAVOverlapCtx
+</span></span><span style="display:flex"><span>    0x38 = EndUAVOverlapCtx
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span>field_0x168 (0xb):
+</span></span><span style="display:flex"><span>    0x0 = AddRef
+</span></span><span style="display:flex"><span>    0x8 = Release
+</span></span><span style="display:flex"><span>    0x10 = virtual destructor
+</span></span><span style="display:flex"><span>    0x18 = SetDepthBounds
+</span></span><span style="display:flex"><span>    0x20 = GetVersion
+</span></span><span style="display:flex"><span>    0x28 = SetDepthBoundsCtx
+</span></span><span style="display:flex"><span>
+</span></span><span style="display:flex"><span>field_0x170 (0x11):
+</span></span><span style="display:flex"><span>    0x0 = AddRef
+</span></span><span style="display:flex"><span>    0x8 = Release
+</span></span><span style="display:flex"><span>    0x10 = virtual destructor
+</span></span><span style="display:flex"><span>    0x18 = GetVersion
+</span></span><span style="display:flex"><span>    0x20 = MultiDrawIndirect
+</span></span><span style="display:flex"><span>    0x28 = MultiDrawIndexedIndirect
+</span></span><span style="display:flex"><span>    0x30 = MultiDrawIndirectCount
+</span></span><span style="display:flex"><span>    0x38 = MultiDrawIndexedIndirectCount
+</span></span><span style="display:flex"><span>    0x40 = MultiDrawIndirectCtx
+</span></span><span style="display:flex"><span>    0x48 = MultiDrawIndexedIndirectCtx
+</span></span><span style="display:flex"><span>    0x50 = MultiDrawIndirectCountCtx
+</span></span><span style="display:flex"><span>    0x58 = MultiDrawIndexedIndirectCountCtx
 </span></span></code></pre></div><p>Note: The version from 2024 was missing a few methods, which were added in my reworked version in 2026, shown above.</p>
 <p>Each interface is identified using an integer. For example, the UAV Overlap interface, <code>field_0x160</code>, has the id <code>0xf</code>. Then, an application gets a reference to an extension interface using <code>AmdDxExt::GetExtInterface</code> and passing in the appropriate ID.</p>
-<p>By 2024, Some games, like <code>Star Wars Jedi: Fallen Order</code>, were able to use AMD&rsquo;s D3D11 extensions with my implementation, and I verified that the calls to the extension API (e.g <code>SetDepthBounds</code> in <code>field_0x168</code> above) were working.</p>
+<p>By 2024, Some games, like <code>Star Wars Jedi: Fallen Order</code>, were able to use AMD&rsquo;s D3D11 extensions through AGS with my implementation. However, a lot of the code was in rough shape due to missing information and it was getting harder and harder to make progress so I worked on other things for the time being.</p>
 <p>In 2026, Paul Gofman had created a much better implementation of <code>atiadlxx</code> for Proton, so I decided to try again with his <code>atiadlxx</code> as my starting point.</p>
 <p>After implementing a few missing functions in <code>atiadlxx</code>, fixing <a href="https://github.com/BananaWorks07/wine-valve/commit/78a809875fd1b744930b1047b02602669053b6b8" target="_blank" rel="noopener noreferrer">a use after realloc bug</a> (I hope this gets fixed upstream at some point&hellip;), and finishing up my <code>atidxx64</code> implementation, I finally got <code>GRIP</code> (a UE4 DX11 game) working with HDR enabled through statically linked AGS in July 2026.</p>
 <p><img src="/images/GRIP_HDR.png" alt="GRIP working with HDR"></p>
 <p>The colorspace was set through AGS, where AGS updates the colorspace per output using the undocumented <code>ADL2_Display_SourceContentAttribute_Set</code> (<code>atiadlxx.dll</code>). I determined the function signature was</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-c" data-lang="c"><span style="display:flex;"><span><span style="color:#66d9ef">int</span> CDECL <span style="color:#a6e22e">ADL2_Display_SourceContentAttribute_Set</span>(ADL_CONTEXT_HANDLE ptr, <span style="color:#66d9ef">int</span> adapter_index, <span style="color:#66d9ef">int</span> display_index,
-</span></span><span style="display:flex;"><span>                                                  ADLSourceContentAttributes <span style="color:#f92672">*</span>attributes)
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;tab-size:4;-webkit-text-size-adjust:none"><code class="language-c" data-lang="c"><span style="display:flex"><span><span style="color:#66d9ef">int</span> CDECL <span style="color:#a6e22e">ADL2_Display_SourceContentAttribute_Set</span>(ADL_CONTEXT_HANDLE ptr, <span style="color:#66d9ef">int</span> adapter_index, <span style="color:#66d9ef">int</span> display_index,
+</span></span><span style="display:flex"><span>                                                  ADLSourceContentAttributes <span style="color:#f92672">*</span>attributes)
 </span></span></code></pre></div><p>Initially, determing what data was stored in the <code>ADLSourceContentAttributes</code> structure seemed a bit tricky. However, the AGS metadata structure was documented, so it was rather easy to fill in the ADL2 one.</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-c" data-lang="c"><span style="display:flex;"><span><span style="color:#75715e">/* undocumented structure */</span>
-</span></span><span style="display:flex;"><span><span style="color:#66d9ef">typedef</span> <span style="color:#66d9ef">struct</span>
-</span></span><span style="display:flex;"><span>{
-</span></span><span style="display:flex;"><span>    UINT32 unk; <span style="color:#75715e">/* 0x0: AGS sets this to 2 */</span>
-</span></span><span style="display:flex;"><span>    UINT32 tf; <span style="color:#75715e">/* 0x4: transfer function ADL_TF_* */</span>
-</span></span><span style="display:flex;"><span>    UINT32 colorspace; <span style="color:#75715e">/* 0x8: ADL_CS_* */</span>
-</span></span><span style="display:flex;"><span>    UINT32 reserved; <span style="color:#75715e">/* 0xc: (padding) */</span>
-</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> chromaticityGreenX; <span style="color:#75715e">/* 0x10 -&gt; local_a8[4-5] (local_a8 is uint*) */</span>
-</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> chromaticityGreenY; <span style="color:#75715e">/* 0x18 -&gt; local_a8[6-7] */</span>
-</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> chromaticityBlueX; <span style="color:#75715e">/* 0x20 -&gt; local_a8[8-9] */</span>
-</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> chromaticityBlueY; <span style="color:#75715e">/* 0x28 -&gt; local_a8[10-0xb] */</span>
-</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> chromaticityRedX; <span style="color:#75715e">/* 0x30 -&gt; local_a8[0xc-0xd] */</span>
-</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> chromaticityRedY; <span style="color:#75715e">/* 0x38 -&gt; local_a8[0xe-0xf] */</span>
-</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> chromaticityWhiteX; <span style="color:#75715e">/* 0x40 -&gt; local_a8[0x10-0x11] */</span>
-</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> chromaticityWhiteY; <span style="color:#75715e">/* 0x48 -&gt; local_a8[0x12-0x13] */</span>
-</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> minLuminance; <span style="color:#75715e">/* 0x50 -&gt; local_a8[0x14-0x15] */</span>
-</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> maxLuminance; <span style="color:#75715e">/* 0x58 -&gt; local_a8[0x16-0x17] */</span>
-</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> maxContentLightLevel; <span style="color:#75715e">/* 0x60 -&gt; local_a8[0x18-0x19] */</span>
-</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">double</span> maxFrameAverageLightLevel; <span style="color:#75715e">/* 0x68 -&gt; local_a8[0x1a-0x1b] */</span>
-</span></span><span style="display:flex;"><span>    UINT32 disableLocalDimming; <span style="color:#75715e">/* 0x70 -&gt; local_a8[0x1c] */</span>
-</span></span><span style="display:flex;"><span>} ADLSourceContentAttributes;
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;tab-size:4;-webkit-text-size-adjust:none"><code class="language-c" data-lang="c"><span style="display:flex"><span><span style="color:#75715e">/* undocumented structure */</span>
+</span></span><span style="display:flex"><span><span style="color:#66d9ef">typedef</span> <span style="color:#66d9ef">struct</span>
+</span></span><span style="display:flex"><span>{
+</span></span><span style="display:flex"><span>    UINT32 unk; <span style="color:#75715e">/* 0x0: AGS sets this to 2 */</span>
+</span></span><span style="display:flex"><span>    UINT32 tf; <span style="color:#75715e">/* 0x4: transfer function ADL_TF_* */</span>
+</span></span><span style="display:flex"><span>    UINT32 colorspace; <span style="color:#75715e">/* 0x8: ADL_CS_* */</span>
+</span></span><span style="display:flex"><span>    UINT32 reserved; <span style="color:#75715e">/* 0xc: (padding) */</span>
+</span></span><span style="display:flex"><span>    <span style="color:#66d9ef">double</span> chromaticityGreenX; <span style="color:#75715e">/* 0x10 -&gt; local_a8[4-5] (local_a8 is uint*) */</span>
+</span></span><span style="display:flex"><span>    <span style="color:#66d9ef">double</span> chromaticityGreenY; <span style="color:#75715e">/* 0x18 -&gt; local_a8[6-7] */</span>
+</span></span><span style="display:flex"><span>    <span style="color:#66d9ef">double</span> chromaticityBlueX; <span style="color:#75715e">/* 0x20 -&gt; local_a8[8-9] */</span>
+</span></span><span style="display:flex"><span>    <span style="color:#66d9ef">double</span> chromaticityBlueY; <span style="color:#75715e">/* 0x28 -&gt; local_a8[10-0xb] */</span>
+</span></span><span style="display:flex"><span>    <span style="color:#66d9ef">double</span> chromaticityRedX; <span style="color:#75715e">/* 0x30 -&gt; local_a8[0xc-0xd] */</span>
+</span></span><span style="display:flex"><span>    <span style="color:#66d9ef">double</span> chromaticityRedY; <span style="color:#75715e">/* 0x38 -&gt; local_a8[0xe-0xf] */</span>
+</span></span><span style="display:flex"><span>    <span style="color:#66d9ef">double</span> chromaticityWhiteX; <span style="color:#75715e">/* 0x40 -&gt; local_a8[0x10-0x11] */</span>
+</span></span><span style="display:flex"><span>    <span style="color:#66d9ef">double</span> chromaticityWhiteY; <span style="color:#75715e">/* 0x48 -&gt; local_a8[0x12-0x13] */</span>
+</span></span><span style="display:flex"><span>    <span style="color:#66d9ef">double</span> minLuminance; <span style="color:#75715e">/* 0x50 -&gt; local_a8[0x14-0x15] */</span>
+</span></span><span style="display:flex"><span>    <span style="color:#66d9ef">double</span> maxLuminance; <span style="color:#75715e">/* 0x58 -&gt; local_a8[0x16-0x17] */</span>
+</span></span><span style="display:flex"><span>    <span style="color:#66d9ef">double</span> maxContentLightLevel; <span style="color:#75715e">/* 0x60 -&gt; local_a8[0x18-0x19] */</span>
+</span></span><span style="display:flex"><span>    <span style="color:#66d9ef">double</span> maxFrameAverageLightLevel; <span style="color:#75715e">/* 0x68 -&gt; local_a8[0x1a-0x1b] */</span>
+</span></span><span style="display:flex"><span>    UINT32 disableLocalDimming; <span style="color:#75715e">/* 0x70 -&gt; local_a8[0x1c] */</span>
+</span></span><span style="display:flex"><span>} ADLSourceContentAttributes;
 </span></span></code></pre></div><p>I am not sure what the <code>unk</code> parameter means, perhaps its a type to a union of some sort? AGS always sets unk to <code>2</code>, so I check for that within my <code>ADL2_Display_SourceContentAttribute_Set</code> implementation.</p>
 <p>Unfortunately, DXVK does not support setting the HDR state per output through <code>IDXGIVkInteropFactory1::SetGlobalHDRState</code>, nor does it support all the possible combinations of <code>tf</code> and <code>colorspace</code>. This meant the function cannot be implemented accurately on top of DXVK.</p>
 <p>However, the colorsace and transfer function combinations that AGS supported were limited to essentially only the ones the DXVK interface supported. So, I made any other combinations print a <code>FIXME</code> in case they are used by some program I haven&rsquo;t seen before.</p>
