@@ -4,7 +4,7 @@ title = 'Proton-EM: Building upon Proton, and Giving Back'
 description = 'How Proton-EM helped bring FSR 4 to Proton Experimental, improved winewayland, and enabled anti-cheat compatibility in Proton-GE, Proton-CachyOS, and DW-Proton.'
 +++
 
-This post covers how [Proton-EM](https://github.com/BananaWorks07/Proton) helped bring FSR 4 to Proton Experimental, winewayland to Proton, and improved support for some games utilizing kernel level anti cheats. This code has been part of [Proton-GE](https://github.com/gloriouseggroll/proton-ge-custom), [Proton-CachyOS](https://github.com/CachyOS/proton-cachyos), and [DW-Proton](https://dawn.wine/dawn-winery/dwproton/) for over a year. 
+This post covers how [Proton-EM](https://github.com/BananaWorks07/Proton) helped bring FSR 4 to Proton Experimental, improvements to winewayland, and improved support for some games utilizing kernel level anti cheats. This code has been part of [Proton-GE](https://github.com/gloriouseggroll/proton-ge-custom), [Proton-CachyOS](https://github.com/CachyOS/proton-cachyos), and [DW-Proton](https://dawn.wine/dawn-winery/dwproton/) for over a year. 
 
 ## Motivations
 
@@ -288,7 +288,7 @@ typedef struct
 } ADLSourceContentAttributes;
 ```
 
-I am not sure what the `unk` parameter means, perhaps its a type to a union of some sort? AGS always sets unk to `2`, so I check for that within my `ADL2_Display_SourceContentAttribute_Set` implementation. 
+I am not sure what the `unk` parameter means, perhaps its a type to a union of some sort? AGS always sets `unk` to `2`, so I check for that within my `ADL2_Display_SourceContentAttribute_Set` implementation. 
 
 Unfortunately, DXVK does not support setting the HDR state per output through `IDXGIVkInteropFactory1::SetGlobalHDRState`, nor does it support all the possible combinations of `tf` and `colorspace`. This meant the function cannot be implemented accurately on top of DXVK.
 
