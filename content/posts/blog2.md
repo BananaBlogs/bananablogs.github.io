@@ -249,7 +249,9 @@ Each interface is identified using an integer. For example, the UAV Overlap inte
 
 By 2024, Some games, like `Star Wars Jedi: Fallen Order`, were able to use AMD's D3D11 extensions with my implementation, and I verified that the calls to the extension API (e.g `SetDepthBounds` in `field_0x168` above) were working.
 
-In 2026, Paul Gofman had written a much improved version of `atiadlxx`, which solved a lot of the issues I had in my original version, so I decided to give it another try. After implementing a few functions within `atiadlxx`, fixing [a use after realloc bug](https://github.com/BananaWorks07/wine-valve/commit/78a809875fd1b744930b1047b02602669053b6b8) (I hope this gets fixed upstream at some point...), and finishing up the `atidxx64` implementation, I finally got `GRIP` (a UE4 DX11 game) working with HDR enabled through statically linked AGS in July 2026.  
+In 2026, Paul Gofman had created a much better implementation of `atiadlxx` for Proton, so I decided to try again with his `atiadlxx` as my starting point.
+
+After implementing a few missing functions in `atiadlxx`, fixing [a use after realloc bug](https://github.com/BananaWorks07/wine-valve/commit/78a809875fd1b744930b1047b02602669053b6b8) (I hope this gets fixed upstream at some point...), and finishing up my `atidxx64` implementation, I finally got `GRIP` (a UE4 DX11 game) working with HDR enabled through statically linked AGS in July 2026.  
 
 ![GRIP working with HDR](/images/GRIP_HDR.png)
 
